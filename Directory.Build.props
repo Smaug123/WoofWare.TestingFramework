@@ -9,6 +9,13 @@
          file; without this property NETSDK1226 fires for every net10.0
          project. Revisit when nixpkgs catches up. -->
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
+    <!-- The apphost is a prebuilt native launcher that runs under the *system*
+         dynamic loader and then dlopens the SDK's libhostfxr; with a Nix SDK on
+         a non-Nix host those two glibcs need not agree, and `dotnet run` dies
+         before any managed code executes. Going through the muxer
+         (`dotnet exec app.dll`) keeps the whole process inside the SDK's own
+         closure. -->
+    <UseAppHost>false</UseAppHost>
     <DebugType>embedded</DebugType>
     <WarnOn>FS3388,FS3559</WarnOn>
   </PropertyGroup>
