@@ -7,6 +7,7 @@ open Microsoft.Testing.Platform.Capabilities.TestFramework
 open Microsoft.Testing.Platform.CommandLine
 open Microsoft.Testing.Platform.Extensions.CommandLine
 open Microsoft.Testing.Platform.Extensions.TestFramework
+open Microsoft.Testing.Platform.MSBuild
 open WoofWare.TestingFramework
 
 /// Microsoft.Testing.Platform entry point for a test executable.
@@ -27,6 +28,13 @@ module TestPlatform =
         else
             task {
                 let! builder = TestApplication.CreateBuilderAsync (argv, TestApplicationOptions ())
+
+                // Microsoft.Testing.Platform.MSBuild normally registers this hook through a
+                // generated source file, which we suppress because generated F# appended after
+                // the consumer's Program.fs breaks the entry-point-last rule. The hook teaches
+                // the application the `--internal-msbuild-node` option, which is how `dotnet test`
+                // on the .NET 8/9 SDKs launches a Microsoft.Testing.Platform application.
+                TestingPlatformBuilderHook.AddExtensions (builder, argv)
 
                 builder.CommandLine.AddProvider (
                     Func<ICommandLineOptionsProvider> (fun () ->

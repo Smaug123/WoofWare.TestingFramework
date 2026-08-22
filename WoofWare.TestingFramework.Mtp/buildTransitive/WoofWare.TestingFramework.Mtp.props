@@ -6,6 +6,11 @@
     self-registered-extensions source file, and any generated file appended after the
     consumer's Program.fs breaks F#'s entry-point-must-be-last rule (FS0433).
 
+    The only extension the generated file would have registered is
+    Microsoft.Testing.Platform.MSBuild's own builder hook, which `TestPlatform.run`
+    registers by hand instead; without it the `dotnet test` integration enabled below
+    would be broken on the .NET 8/9 SDKs.
+
     Each default is conditional, so a consumer can override it in its own project file.
   -->
   <PropertyGroup>
