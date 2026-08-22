@@ -20,6 +20,17 @@ type TestResult =
         Duration : System.TimeSpan
     }
 
+/// An event observed during a run, emitted in execution order.
+[<RequireQualifiedAccess>]
+type RunEvent =
+    /// A test body is about to execute. Emitted only when a body actually starts: a test
+    /// whose result is decided without running its body (an unmet guard, a failed
+    /// expansion) finishes without starting.
+    | TestStarted of id : TestId * displayName : TestName
+    /// A result is final. Every entry of the report's `Results` is announced by exactly
+    /// one of these, in the same order.
+    | TestFinished of TestResult
+
 /// The results of a run, in execution order.
 type RunReport =
     {
@@ -77,12 +88,14 @@ module Runner =
     /// OperationCanceledException observed while the run's token is cancelled is
     /// cancellation, not failure, and reports as skipped.
     let private execute
+        (observer : RunEvent -> unit)
         (ct : System.Threading.CancellationToken)
         (id : TestId)
         (displayName : TestName)
         (body : TestBody)
         : TestResult
         =
+        observer (RunEvent.TestStarted (id, displayName))
         let watch = System.Diagnostics.Stopwatch.StartNew ()
 
         let outcome =
@@ -95,20 +108,34 @@ module Runner =
 
         watch.Stop ()
 
-        {
-            Id = id
-            DisplayName = displayName
-            Outcome = outcome
-            Duration = watch.Elapsed
-        }
+        let result =
+            {
+                Id = id
+                DisplayName = displayName
+                Outcome = outcome
+                Duration = watch.Elapsed
+            }
 
-    let private instant (id : TestId) (displayName : TestName) (outcome : TestOutcome) : TestResult =
-        {
-            Id = id
-            DisplayName = displayName
-            Outcome = outcome
-            Duration = System.TimeSpan.Zero
-        }
+        observer (RunEvent.TestFinished result)
+        result
+
+    let private instant
+        (observer : RunEvent -> unit)
+        (id : TestId)
+        (displayName : TestName)
+        (outcome : TestOutcome)
+        : TestResult
+        =
+        let result =
+            {
+                Id = id
+                DisplayName = displayName
+                Outcome = outcome
+                Duration = System.TimeSpan.Zero
+            }
+
+        observer (RunEvent.TestFinished result)
+        result
 
     /// True iff the node at `id` carrying effective `tags` is selected as a whole subtree.
     let private selectsSubtree (selection : Selection) (id : TestId) (tags : Tag list) : bool =
@@ -177,6 +204,7 @@ module Runner =
 
     /// Executes a dynamic expansion that `validateDynamicTrees` has already accepted.
     let rec private walkDynamic
+        (observer : RunEvent -> unit)
         (ct : System.Threading.CancellationToken)
         (selection : Selection)
         (wholeSubtreeSelected : bool)
@@ -221,17 +249,18 @@ module Runner =
             match tree with
             | DynamicTree.Case (_, body) ->
                 if selected && not ct.IsCancellationRequested then
-                    [ execute ct id displayName body ]
+                    [ execute observer ct id displayName body ]
                 else
                     []
             | DynamicTree.Group (_, children) ->
                 if selected || below then
-                    walkDynamic ct selection (wholeSubtreeSelected || selected) id children
+                    walkDynamic observer ct selection (wholeSubtreeSelected || selected) id children
                 else
                     []
         )
 
     let rec private walk
+        (observer : RunEvent -> unit)
         (ct : System.Threading.CancellationToken)
         (env : ConditionEnvironment)
         (selection : Selection)
@@ -259,7 +288,8 @@ module Runner =
             guards |> List.filter (fun g -> not (Condition.eval env g))
 
         match node.Payload with
-        | BoundPayload.BGroup children -> children |> List.collect (walk ct env selection (Some id) tags guards)
+        | BoundPayload.BGroup children ->
+            children |> List.collect (walk observer ct env selection (Some id) tags guards)
         | BoundPayload.BCase body ->
             if not (selectsSubtree selection id tags) then
                 []
@@ -269,8 +299,11 @@ module Runner =
                     if ct.IsCancellationRequested then
                         []
                     else
-                        [ execute ct id node.DisplayName body ]
-                | unmet -> [ instant id node.DisplayName (TestOutcome.Skipped (skipReason unmet)) ]
+                        [ execute observer ct id node.DisplayName body ]
+                | unmet ->
+                    [
+                        instant observer id node.DisplayName (TestOutcome.Skipped (skipReason unmet))
+                    ]
         | BoundPayload.BDynamic factory ->
             let wholeSubtree = selectsSubtree selection id tags
             let below = selectionsBelow selection id
@@ -279,7 +312,10 @@ module Runner =
                 []
             else
                 match unmetGuards () with
-                | _ :: _ as unmet -> [ instant id node.DisplayName (TestOutcome.Skipped (skipReason unmet)) ]
+                | _ :: _ as unmet ->
+                    [
+                        instant observer id node.DisplayName (TestOutcome.Skipped (skipReason unmet))
+                    ]
                 | [] when ct.IsCancellationRequested -> []
                 | [] ->
                     let expanded =
@@ -289,7 +325,7 @@ module Runner =
                             Error (sprintf "dynamic factory failed: %O" e)
 
                     match expanded with
-                    | Error message -> [ instant id node.DisplayName (TestOutcome.Failed message) ]
+                    | Error message -> [ instant observer id node.DisplayName (TestOutcome.Failed message) ]
                     | Ok trees ->
                         // Validate the whole expansion before executing any of it: a
                         // malformed dynamic tree must not run its well-formed prefix first.
@@ -297,11 +333,12 @@ module Runner =
                         | _ :: _ as problems ->
                             [
                                 instant
+                                    observer
                                     id
                                     node.DisplayName
                                     (TestOutcome.Failed ("dynamic subtree is invalid: " + String.concat "; " problems))
                             ]
-                        | [] -> walkDynamic ct selection wholeSubtree id trees
+                        | [] -> walkDynamic observer ct selection wholeSubtree id trees
         | BoundPayload.BIndexedFamily (listKeys, runCase) ->
             let wholeSubtree = selectsSubtree selection id tags
             let below = selectionsBelow selection id
@@ -320,13 +357,14 @@ module Runner =
                         Error (sprintf "%O" e)
 
                 match resolved with
-                | Error message -> instant caseId displayName (TestOutcome.Failed message)
+                | Error message -> instant observer caseId displayName (TestOutcome.Failed message)
                 | Ok None ->
                     instant
+                        observer
                         caseId
                         displayName
                         (TestOutcome.Failed (sprintf "family has no case with key '%s'" (Segment.toString key)))
-                | Ok (Some body) -> execute ct caseId displayName body
+                | Ok (Some body) -> execute observer ct caseId displayName body
 
             // A key addresses a leaf, so an indexed-case selector must be exactly one
             // segment below the family; deeper selectors address nothing and are reported
@@ -346,13 +384,16 @@ module Runner =
                 // because enumeration is meaningless in this environment. One skip result
                 // per requested address instead.
                 if wholeSubtree then
-                    [ instant id node.DisplayName (TestOutcome.Skipped (skipReason unmet)) ]
+                    [
+                        instant observer id node.DisplayName (TestOutcome.Skipped (skipReason unmet))
+                    ]
                 else
                     requestedKeys
                     |> List.map (fun key ->
                         let caseId = TestId.child id (TestPath.singleton key)
 
                         instant
+                            observer
                             caseId
                             (Naming.displayName (Segment.toString key))
                             (TestOutcome.Skipped (skipReason unmet))
@@ -366,7 +407,7 @@ module Runner =
                             Error (sprintf "listing family keys failed: %O" e)
 
                     match keys with
-                    | Error message -> [ instant id node.DisplayName (TestOutcome.Failed message) ]
+                    | Error message -> [ instant observer id node.DisplayName (TestOutcome.Failed message) ]
                     | Ok keys ->
                         // Keys address cases, so duplicates would execute one logical case
                         // twice under colliding ids: refuse the whole family, before
@@ -381,6 +422,7 @@ module Runner =
                         | _ :: _ ->
                             [
                                 instant
+                                    observer
                                     id
                                     node.DisplayName
                                     (TestOutcome.Failed (
@@ -450,7 +492,8 @@ module Runner =
     /// skipped, and the report's `Interrupted` flag is set — in which case
     /// `UnmatchedSelectors` is left empty, because an interrupted run cannot know what a
     /// selector would have matched.
-    let runCancellable
+    let runObserved
+        (observer : RunEvent -> unit)
         (cancellationToken : System.Threading.CancellationToken)
         (env : ConditionEnvironment)
         (selection : Selection)
@@ -458,7 +501,8 @@ module Runner =
         : RunReport
         =
         let results =
-            plan.Roots |> List.collect (walk cancellationToken env selection None [] [])
+            plan.Roots
+            |> List.collect (walk observer cancellationToken env selection None [] [])
 
         let unmatched =
             match selection with
@@ -510,6 +554,16 @@ module Runner =
             UnmatchedSelectors = (if interrupted then [] else unmatched)
             Interrupted = interrupted
         }
+
+    /// `runObserved` with no observer.
+    let runCancellable
+        (cancellationToken : System.Threading.CancellationToken)
+        (env : ConditionEnvironment)
+        (selection : Selection)
+        (plan : BoundPlan)
+        : RunReport
+        =
+        runObserved ignore cancellationToken env selection plan
 
     /// `runCancellable` with no cancellation.
     let run (env : ConditionEnvironment) (selection : Selection) (plan : BoundPlan) : RunReport =

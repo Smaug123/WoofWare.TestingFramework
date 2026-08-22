@@ -830,3 +830,58 @@ module TestRunner =
         RunReport.failedCount report |> shouldEqual 1
         RunReport.skippedCount report |> shouldEqual 1
         RunReport.hasFailures report |> shouldEqual true
+
+    [<Test>]
+    let ``observed events announce exactly the report, in serial grammar`` () : unit =
+        // The event stream is the report, incrementally: every result is announced by
+        // exactly one TestFinished in report order, and a TestStarted appears exactly
+        // when a body actually executes, immediately before that body's TestFinished.
+        let property (s : RichSuite) : unit =
+            let events = ResizeArray<RunEvent> ()
+
+            let report =
+                Runner.runObserved
+                    events.Add
+                    System.Threading.CancellationToken.None
+                    RichSuiteGenerators.modelEnvironment
+                    Selection.All
+                    (bind s.Tree)
+
+            let events = List.ofSeq events
+
+            events
+            |> List.choose (fun e ->
+                match e with
+                | RunEvent.TestFinished r -> Some r
+                | RunEvent.TestStarted _ -> None
+            )
+            |> shouldEqual report.Results
+
+            // Serial grammar: a started test finishes before anything else happens.
+            let rec grammar (events : RunEvent list) : unit =
+                match events with
+                | [] -> ()
+                | RunEvent.TestStarted (id, _) :: RunEvent.TestFinished r :: rest ->
+                    r.Id |> shouldEqual id
+                    grammar rest
+                | RunEvent.TestFinished _ :: rest -> grammar rest
+                | RunEvent.TestStarted _ :: _ -> failwith "a started test must finish next"
+
+            grammar events
+
+            // Starts are exactly the bodies the model says execute: a guard-skipped test
+            // never starts.
+            events
+            |> List.choose (fun e ->
+                match e with
+                | RunEvent.TestStarted (id, _) -> Some (TestId.toString id)
+                | RunEvent.TestFinished _ -> None
+            )
+            |> List.sort
+            |> shouldEqual (
+                s.Counters
+                |> List.choose (fun (id, _, runs) -> if runs then Some (TestId.toString id) else None)
+                |> List.sort
+            )
+
+        Check.One (propertyConfig, Prop.forAll (Arb.fromGen RichSuiteGenerators.rich) property)
