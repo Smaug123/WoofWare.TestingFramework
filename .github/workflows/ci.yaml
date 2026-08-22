@@ -33,6 +33,10 @@ jobs:
       run: nix develop --command dotnet build --no-restore --configuration Release
     - name: Test
       run: nix develop --command dotnet test --no-build --configuration Release
+    - name: List the worked example's test plan
+      run: nix develop --command dotnet run --project WoofWare.TestingFramework.Example --no-build --configuration Release -- --list --expand
+    - name: Run the worked example's tests
+      run: nix develop --command dotnet run --project WoofWare.TestingFramework.Example --no-build --configuration Release
 
   build-nix:
     runs-on: ubuntu-latest

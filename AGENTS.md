@@ -41,6 +41,10 @@ in full before anything in them executes.
 * `WoofWare.TestingFramework` — the library, `net8.0`, packable as a NuGet package.
 * `WoofWare.TestingFramework.Test` — NUnit tests over it, `net10.0`. (The framework's own
   tests deliberately use NUnit rather than the framework itself, to avoid bootstrapping.)
+* `WoofWare.TestingFramework.Example` — a worked example consumer (`net10.0`, not packed,
+  not built by `nix build`): a small calculator tested via golden files, code-declared
+  cases, an indexed family, a dynamic node, and guards. CI runs it. It uses only the
+  library's public API, so it doubles as a check on the API surface.
 
 `InternalsVisibleTo` is set from the library to the test project (`AssemblyInfo.fs`), so tests
 may reach internals.

@@ -48,6 +48,14 @@ case. Every test has a stable hierarchical id and carries provenance: the data f
 the case, the declaration that brought the family into existence, and the handler that
 executes it are three separately addressable places.
 
+## Worked example
+
+[`WoofWare.TestingFramework.Example`](WoofWare.TestingFramework.Example/) is a complete
+consumer project — a small calculator tested through golden files, code-declared cases, an
+indexed family, a dynamic node, and guards — with a README walking through every
+interaction mode. (This repository's own tests use NUnit, to avoid the bootstrapping
+problem; the example is the canonical demonstration of the framework in use.)
+
 ## Licence
 
 MIT; see [LICENCE.md](LICENCE.md).
