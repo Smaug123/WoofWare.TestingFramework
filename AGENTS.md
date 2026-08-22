@@ -128,6 +128,11 @@ test covers a failure mode, mutate the implementation and check the test actuall
 * `dotnet test --no-build` runs whatever is already in `bin/`. Reverting a source edit does not
   take effect until the next build, so when a suite fails on exactly the test you were poking,
   suspect the stale binary before suspecting the diff.
+* `UseAppHost` is off repo-wide (`Directory.Build.props`). The apphost is a native launcher
+  that starts under the *host* dynamic loader and then dlopens the SDK's `libhostfxr`; with the
+  Nix SDK on a non-Nix host (CI's Ubuntu runner) the two glibcs disagree and `dotnet run` dies
+  before any managed code runs. Without the apphost, `dotnet run` goes through the muxer and
+  stays inside the SDK's own closure. Don't re-enable it.
 * BSD-style `sed -i '' 's/…/…/' file` fails in this harness's shell (the empty backup-suffix
   argument gets dropped, so sed consumes the script as the suffix). Use
   `rg -l <pat> | xargs perl -pi -e 's/…/…/g'` instead, and verify afterwards — a failed sed can
