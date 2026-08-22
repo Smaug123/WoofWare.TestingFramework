@@ -39,6 +39,9 @@ let suite : TestSuiteDefinition =
 
 [<EntryPoint>]
 let main argv = TestProgram.run suite argv
+// ... or, referencing WoofWare.TestingFramework.Mtp, hand the command line to
+// Microsoft.Testing.Platform (which is what IDEs and `dotnet test` speak):
+// let main argv = TestPlatform.run suite argv
 ```
 
 `myTests --list` shows the whole plan without executing a single test body;
@@ -47,6 +50,16 @@ let main argv = TestProgram.run suite argv
 case. Every test has a stable hierarchical id and carries provenance: the data file that is
 the case, the declaration that brought the family into existence, and the handler that
 executes it are three separately addressable places.
+
+## Microsoft.Testing.Platform
+
+`WoofWare.TestingFramework.Mtp` runs the same suite as a native
+[Microsoft.Testing.Platform](https://learn.microsoft.com/en-us/dotnet/core/testing/microsoft-testing-platform-intro)
+test framework: discovery publishes the plan as a uid-stable node tree (`--list-tests`),
+`--filter-uid` runs exactly the selected subtrees (an indexed key resolves directly,
+without enumerating its family), and a mistyped or unmatched selection fails the run
+rather than reporting a green zero-test result. Every node's uid is `/` plus its stable
+id, so platform uids, manifest ids, and `--id` selectors all name the same tests.
 
 ## Worked example
 

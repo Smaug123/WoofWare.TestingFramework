@@ -27,10 +27,23 @@ dependency order:
   bodies), `Runner` (selection by subtree/tag; unmet guards report Skipped, preserving
   topology; indexed keys resolve directly without enumeration; dynamic factories run only
   when selected; `runCancellable` hands a token to every body, and an interrupted run is
-  flagged rather than mistaken for a complete one), `TestProgram` (console entry point: `--list`, `--write-manifest`,
+  flagged rather than mistaken for a complete one; `runObserved` streams a `RunEvent` per
+  test start/finish, and the report is exactly the fold of those events), `TestProgram`
+  (console entry point: `--list`, `--write-manifest`,
   `--verify-manifest`, `--manifest`, `--id`, `--tag`, `--root`; exit codes 0/1/2).
   `ManifestDiff` backs `--verify-manifest`: its diff is empty iff the manifests are equal,
   so committed manifests can be machine-checked for freshness (lockfile discipline).
+
+The `WoofWare.TestingFramework.Mtp` assembly adapts the engine to
+Microsoft.Testing.Platform, keeping the core free of the platform dependency. `MtpMapping`
+is the pure half (uids are `/` + the id's canonical encoding — total, since `TestNodeUid`
+rejects blank strings; discovered forests flatten parents-first; run events map one-to-one
+onto node updates); `WoofWareTestFramework`/`TestPlatform.run` are the shell. Runnable
+nodes carry test states, groups are structure-only nodes with no state property, and
+session-fatal problems (bind failure, invalid/unmatched selection) become error nodes with
+`//`-prefixed uids — never exceptions, which the platform would turn into a process abort.
+The manifest verbs delegate to the classic `TestProgram` command line; `--root` and
+`--manifest` are registered as platform options.
 
 Key invariants, all property-tested: id/manifest/glob round-trips are exact; discovery and
 binding never execute test bodies or dynamic factories; running a selection executes exactly
@@ -43,13 +56,17 @@ in full before anything in them executes.
 * `WoofWare.TestingFramework` — the library, `net8.0`, packable as a NuGet package.
 * `WoofWare.TestingFramework.Test` — NUnit tests over it, `net10.0`. (The framework's own
   tests deliberately use NUnit rather than the framework itself, to avoid bootstrapping.)
+* `WoofWare.TestingFramework.Mtp` — the Microsoft.Testing.Platform adapter, `net8.0`,
+  packable as a second NuGet package.
 * `WoofWare.TestingFramework.Example` — a worked example consumer (`net10.0`, not packed,
   not built by `nix build`): a small calculator tested via golden files, code-declared
   cases, an indexed family, a dynamic node, and guards. CI runs it. It uses only the
   library's public API, so it doubles as a check on the API surface.
+* `WoofWare.TestingFramework.Example.Mtp` — the same example suite behind the
+  Microsoft.Testing.Platform entry point (`TestPlatform.run`); CI runs it too.
 
-`InternalsVisibleTo` is set from the library to the test project (`AssemblyInfo.fs`), so tests
-may reach internals.
+`InternalsVisibleTo` is set from the library and from the Mtp assembly to the test project
+(`AssemblyInfo.fs`), so tests may reach internals.
 
 The solution file is `WoofWare.TestingFramework.slnx` (slnx format).
 
