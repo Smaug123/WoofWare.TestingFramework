@@ -13,6 +13,7 @@
     <Compile Include="TestGlob.fs" />
     <Compile Include="TestCondition.fs" />
     <Compile Include="TestManifestJson.fs" />
+    <Compile Include="TestManifestGeneration.fs" />
   </ItemGroup>
 
   <ItemGroup>

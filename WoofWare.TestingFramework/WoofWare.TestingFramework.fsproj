@@ -24,6 +24,7 @@
     <Compile Include="Glob.fs" />
     <Compile Include="JsonHelpers.fs" />
     <Compile Include="Manifest.fs" />
+    <Compile Include="ManifestGeneration.fs" />
     <EmbeddedResource Include="version.json" />
   </ItemGroup>
 
