@@ -61,3 +61,70 @@ module Generators =
             | Some t -> t
             | None -> failwith "generator invariant: letters are not whitespace"
         )
+
+    let platform : Gen<Platform> =
+        Gen.oneof
+            [
+                Gen.constant Platform.Linux
+                Gen.constant Platform.MacOS
+                Gen.constant Platform.Windows
+                nameSegmentString |> Gen.map Platform.Other
+            ]
+
+    let rec private conditionSized (size : int) : Gen<Condition> =
+        let leaves =
+            [
+                nameSegmentString |> Gen.map Condition.EnvironmentVariableSet
+                gen {
+                    let! name = nameSegmentString
+                    let! value = nameSegmentString
+                    return Condition.EnvironmentVariableEquals (name, value)
+                }
+                platform |> Gen.map Condition.OnPlatform
+            ]
+
+        if size <= 0 then
+            Gen.oneof leaves
+        else
+            let sub = conditionSized (size / 2)
+
+            Gen.oneof
+                [
+                    yield! leaves
+                    yield sub |> Gen.map Condition.Not
+                    yield
+                        gen {
+                            let! a = sub
+                            let! b = sub
+                            return Condition.And (a, b)
+                        }
+                    yield
+                        gen {
+                            let! a = sub
+                            let! b = sub
+                            return Condition.Or (a, b)
+                        }
+                ]
+
+    let condition : Gen<Condition> = Gen.sized conditionSized
+
+    let conditionEnvironment : Gen<ConditionEnvironment> =
+        gen {
+            let! platform = platform
+            let! n = Gen.choose (0, 4)
+
+            let! vars =
+                Gen.listOfLength
+                    n
+                    (gen {
+                        let! name = nameSegmentString
+                        let! value = nameSegmentString
+                        return name, value
+                    })
+
+            return
+                {
+                    Platform = platform
+                    EnvironmentVariables = Map.ofList vars
+                }
+        }
