@@ -70,11 +70,11 @@ type GenerationError =
 module GenerationError =
     let describe (e : GenerationError) : string =
         match e with
-        | GenerationError.RootNotFound root -> sprintf "project root '%s' does not exist" root
+        | GenerationError.RootNotFound root -> $"project root '%s{root}' does not exist"
         | GenerationError.ConflictingDeclarations (path, reason) ->
-            sprintf "declarations conflict at '%s': %s" (TestPath.toString path) reason
+            $"declarations conflict at '%s{TestPath.toString path}': %s{reason}"
         | GenerationError.InvalidFilePath (family, path) ->
-            sprintf "family '%s': cannot derive a test address from file path '%s'" (FamilyId.toString family) path
+            $"family '%s{FamilyId.toString family}': cannot derive a test address from file path '%s{path}'"
 
 [<RequireQualifiedAccess>]
 module ManifestGeneration =

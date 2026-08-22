@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsUnitTyped
 open NUnit.Framework
@@ -17,7 +17,7 @@ module TestProgramTests =
     let private glob (s : string) : GlobPattern =
         match GlobPattern.parse s with
         | Ok p -> p
-        | Error e -> failwith e
+        | Error e -> failwith (GlobParseError.describe e)
 
     let private family (s : string) : FamilyId =
         match FamilyId.make s with

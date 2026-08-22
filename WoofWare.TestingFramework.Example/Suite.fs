@@ -30,13 +30,13 @@ module ExampleSuite =
     let private glob (s : string) : GlobPattern =
         match GlobPattern.parse s with
         | Ok g -> g
-        | Error e -> failwith e
+        | Error e -> failwith (GlobParseError.describe e)
 
     let private shouldEqual (expected : 'a) (actual : 'a) : TestOutcome =
         if actual = expected then
             TestOutcome.Passed
         else
-            TestOutcome.Failed (sprintf "expected %A but got %A" expected actual)
+            TestOutcome.Failed $"expected %A{expected} but got %A{actual}"
 
     /// Golden-file handler: each case file holds an expression on its first line and the
     /// expected value on its second. Running one case reads exactly that file; discovery

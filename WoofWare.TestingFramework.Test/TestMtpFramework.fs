@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 #nowarn "57" // TreeNodeFilter is experimental in Microsoft.Testing.Platform
 
@@ -47,7 +47,7 @@ module TestMtpFramework =
 
             match MtpConvert.selectionOfFilter trivialPlan filter with
             | Error message -> message |> shouldContainText malformed
-            | Ok selection -> failwith (sprintf "expected an error, got %A" selection)
+            | Ok selection -> failwith $"expected an error, got %A{selection}"
 
     [<Test>]
     let ``no filter means run everything`` () : unit =
@@ -90,15 +90,15 @@ module TestMtpFramework =
 
         match stateProperty (MtpNodeState.Failed "boom") with
         | :? FailedTestNodeStateProperty as p -> p.Explanation |> shouldEqual "boom"
-        | p -> failwith (sprintf "unexpected property %A" p)
+        | p -> failwith $"unexpected property %A{p}"
 
         match stateProperty (MtpNodeState.Skipped "later") with
         | :? SkippedTestNodeStateProperty as p -> p.Explanation |> shouldEqual "later"
-        | p -> failwith (sprintf "unexpected property %A" p)
+        | p -> failwith $"unexpected property %A{p}"
 
         match stateProperty (MtpNodeState.Error "bad") with
         | :? ErrorTestNodeStateProperty as p -> p.Explanation |> shouldEqual "bad"
-        | p -> failwith (sprintf "unexpected property %A" p)
+        | p -> failwith $"unexpected property %A{p}"
 
     [<Test>]
     let ``uid, parent, location, traits, and duration pass through`` () : unit =

@@ -96,7 +96,7 @@ module internal ConditionJson =
             | "other" ->
                 let! name = Json.getString context "name" o
                 return Platform.Other name
-            | k -> return! Error (sprintf "%s: unknown platform kind '%s'" context k)
+            | k -> return! Error $"%s{context}: unknown platform kind '%s{k}'"
         }
 
     let rec toJson (c : Condition) : JsonNode =
@@ -129,25 +129,25 @@ module internal ConditionJson =
                 return Condition.EnvironmentVariableEquals (name, value)
             | "platform" ->
                 let! p = Json.getField context "platform" o
-                let! p = platformOfJson (sprintf "%s.platform" context) p
+                let! p = platformOfJson $"%s{context}.platform" p
                 return Condition.OnPlatform p
             | "not" ->
                 let! c = Json.getField context "condition" o
-                let! c = ofJson (sprintf "%s.condition" context) c
+                let! c = ofJson $"%s{context}.condition" c
                 return Condition.Not c
             | "and" ->
                 let! l = Json.getField context "left" o
-                let! l = ofJson (sprintf "%s.left" context) l
+                let! l = ofJson $"%s{context}.left" l
                 let! r = Json.getField context "right" o
-                let! r = ofJson (sprintf "%s.right" context) r
+                let! r = ofJson $"%s{context}.right" r
                 return Condition.And (l, r)
             | "or" ->
                 let! l = Json.getField context "left" o
-                let! l = ofJson (sprintf "%s.left" context) l
+                let! l = ofJson $"%s{context}.left" l
                 let! r = Json.getField context "right" o
-                let! r = ofJson (sprintf "%s.right" context) r
+                let! r = ofJson $"%s{context}.right" r
                 return Condition.Or (l, r)
-            | k -> return! Error (sprintf "%s: unknown condition kind '%s'" context k)
+            | k -> return! Error $"%s{context}: unknown condition kind '%s{k}'"
         }
 
 [<RequireQualifiedAccess>]
@@ -168,7 +168,7 @@ module internal ProvenanceJson =
         | "test-implementation" -> Ok OriginRole.TestImplementation
         | "generator-invocation" -> Ok OriginRole.GeneratorInvocation
         | "generator-definition" -> Ok OriginRole.GeneratorDefinition
-        | s -> Error (sprintf "%s: unknown origin role '%s'" context s)
+        | s -> Error $"%s{context}: unknown origin role '%s{s}'"
 
     let private rangeToJson (r : SourceRange) : JsonNode =
         Json.obj
@@ -213,21 +213,21 @@ module internal ProvenanceJson =
         result {
             let! o = Json.asObject context node
             let! role = Json.getString context "role" o
-            let! role = roleOfString (sprintf "%s.role" context) role
+            let! role = roleOfString $"%s{context}.role" role
             let! file = Json.getString context "file" o
             let! range = Json.getOptionalField context "range" o
 
             let! range =
                 match range with
                 | None -> Ok None
-                | Some r -> rangeOfJson (sprintf "%s.range" context) r |> Result.map Some
+                | Some r -> rangeOfJson $"%s{context}.range" r |> Result.map Some
 
             let! description = Json.getOptionalField context "description" o
 
             let! description =
                 match description with
                 | None -> Ok None
-                | Some d -> Json.asString (sprintf "%s.description" context) d |> Result.map Some
+                | Some d -> Json.asString $"%s{context}.description" d |> Result.map Some
 
             return
                 {
@@ -252,14 +252,14 @@ module internal ProvenanceJson =
         result {
             let! o = Json.asObject context node
             let! primary = Json.getField context "primary" o
-            let! primary = originOfJson (sprintf "%s.primary" context) primary
+            let! primary = originOfJson $"%s{context}.primary" primary
             let! related = Json.getField context "related" o
-            let! related = Json.asArray (sprintf "%s.related" context) related
+            let! related = Json.asArray $"%s{context}.related" related
 
             let! related =
                 related
                 |> List.ofSeq
-                |> ResultList.traverse (originOfJson (sprintf "%s.related" context))
+                |> ResultList.traverse (originOfJson $"%s{context}.related")
 
             return
                 {
@@ -291,7 +291,7 @@ module Manifest =
                         let! s = Json.asString context t
 
                         match Tag.make s with
-                        | None -> return! Error (sprintf "%s: invalid tag '%s'" context s)
+                        | None -> return! Error $"%s{context}: invalid tag '%s{s}'"
                         | Some tag -> return tag
                     }
                 )
@@ -309,7 +309,7 @@ module Manifest =
             match p with
             | None -> return None
             | Some p ->
-                let! p = ProvenanceJson.ofJson (sprintf "%s.provenance" context) p
+                let! p = ProvenanceJson.ofJson $"%s{context}.provenance" p
                 return Some p
         }
 
@@ -326,7 +326,7 @@ module Manifest =
             | "file" ->
                 let! path = Json.getString context "path" o
                 return CaseInputReference.File path
-            | k -> return! Error (sprintf "%s: unknown input kind '%s'" context k)
+            | k -> return! Error $"%s{context}: unknown input kind '%s{k}'"
         }
 
     let rec private nodeToJson (node : ManifestNode) : JsonNode =
@@ -371,27 +371,27 @@ module Manifest =
 
                 let! path =
                     match TestPath.parse path with
-                    | None -> Error (sprintf "%s.path: invalid path '%s'" context path)
+                    | None -> Error $"%s{context}.path: invalid path '%s{path}'"
                     | Some p -> Ok p
 
                 let! displayName = Json.getString context "displayName" o
 
                 let! displayName =
                     match TestName.make displayName with
-                    | None -> Error (sprintf "%s.displayName: invalid name" context)
+                    | None -> Error $"%s{context}.displayName: invalid name"
                     | Some n -> Ok n
 
                 let! family = Json.getString context "family" o
 
                 let! family =
                     match FamilyId.make family with
-                    | None -> Error (sprintf "%s.family: invalid family id" context)
+                    | None -> Error $"%s{context}.family: invalid family id"
                     | Some f -> Ok f
 
                 let! input = Json.getField context "input" o
-                let! input = inputOfJson (sprintf "%s.input" context) input
+                let! input = inputOfJson $"%s{context}.input" input
                 let! tags = Json.getField context "tags" o
-                let! tags = tagsOfJson (sprintf "%s.tags" context) tags
+                let! tags = tagsOfJson $"%s{context}.tags" tags
                 let! provenance = provenanceOfObject context o
 
                 return
@@ -409,27 +409,27 @@ module Manifest =
 
                 let! path =
                     match TestPath.parse path with
-                    | None -> Error (sprintf "%s.path: invalid path '%s'" context path)
+                    | None -> Error $"%s{context}.path: invalid path '%s{path}'"
                     | Some p -> Ok p
 
                 let! displayName = Json.getString context "displayName" o
 
                 let! displayName =
                     match TestName.make displayName with
-                    | None -> Error (sprintf "%s.displayName: invalid name" context)
+                    | None -> Error $"%s{context}.displayName: invalid name"
                     | Some n -> Ok n
 
                 let! tags = Json.getField context "tags" o
-                let! tags = tagsOfJson (sprintf "%s.tags" context) tags
+                let! tags = tagsOfJson $"%s{context}.tags" tags
                 let! provenance = provenanceOfObject context o
                 let! children = Json.getField context "children" o
-                let! children = Json.asArray (sprintf "%s.children" context) children
+                let! children = Json.asArray $"%s{context}.children" children
 
                 let! children =
                     children
                     |> List.ofSeq
                     |> List.mapi (fun i c -> (i, c))
-                    |> ResultList.traverse (fun (i, c) -> nodeOfJson (sprintf "%s.children[%d]" context i) c)
+                    |> ResultList.traverse (fun (i, c) -> nodeOfJson $"%s{context}.children[%d{i}]" c)
 
                 return
                     ManifestNode.Group
@@ -442,11 +442,11 @@ module Manifest =
                         }
             | "guarded" ->
                 let! condition = Json.getField context "condition" o
-                let! condition = ConditionJson.ofJson (sprintf "%s.condition" context) condition
+                let! condition = ConditionJson.ofJson $"%s{context}.condition" condition
                 let! inner = Json.getField context "node" o
-                let! inner = nodeOfJson (sprintf "%s.node" context) inner
+                let! inner = nodeOfJson $"%s{context}.node" inner
                 return ManifestNode.Guarded (condition, inner)
-            | k -> return! Error (sprintf "%s: unknown node kind '%s'" context k)
+            | k -> return! Error $"%s{context}: unknown node kind '%s{k}'"
         }
 
     let toJsonNode (manifest : Manifest) : JsonNode =
@@ -462,7 +462,7 @@ module Manifest =
             let! version = Json.getInt "manifest" "version" o
 
             if version <> currentVersion then
-                return! Error (sprintf "manifest: unsupported version %d (expected %d)" version currentVersion)
+                return! Error $"manifest: unsupported version %d{version} (expected %d{currentVersion})"
             else
                 let! nodes = Json.getField "manifest" "nodes" o
                 let! nodes = Json.asArray "manifest.nodes" nodes
@@ -471,7 +471,7 @@ module Manifest =
                     nodes
                     |> List.ofSeq
                     |> List.mapi (fun i n -> (i, n))
-                    |> ResultList.traverse (fun (i, n) -> nodeOfJson (sprintf "manifest.nodes[%d]" i) n)
+                    |> ResultList.traverse (fun (i, n) -> nodeOfJson $"manifest.nodes[%d{i}]" n)
 
                 return
                     {
@@ -488,7 +488,7 @@ module Manifest =
             try
                 Ok (JsonNode.Parse s)
             with e ->
-                Error (sprintf "manifest: invalid JSON: %s" e.Message)
+                Error $"manifest: invalid JSON: %s{e.Message}"
 
         match parsed with
         | Error e -> Error e
@@ -505,6 +505,6 @@ module Manifest =
     /// Reads a manifest from `path`.
     let load (path : string) : Result<Manifest, string> =
         if not (System.IO.File.Exists path) then
-            Error (sprintf "manifest file not found: %s" path)
+            Error $"manifest file not found: %s{path}"
         else
             ofJson (System.IO.File.ReadAllText path)

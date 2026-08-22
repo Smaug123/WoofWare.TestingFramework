@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
 open FsCheck.FSharp
@@ -100,7 +100,7 @@ module SuiteGenerators =
             match s.Cases with
             | [] -> return failwith "generator invariant: the anchor case always exists"
             | cases ->
-                let! (id, _) = Gen.elements cases
+                let! id, _ = Gen.elements cases
                 return s, id
         }
 
@@ -213,7 +213,7 @@ module RichSuiteGenerators =
             gen {
                 let! keyCount = Gen.choose (1, 3)
 
-                let keys = [ 1..keyCount ] |> List.map (fun i -> sprintf "key%d" i)
+                let keys = [ 1..keyCount ] |> List.map (fun i -> $"key%d{i}")
 
                 let counters = keys |> List.map (fun k -> k, ref 0)
 
@@ -254,7 +254,7 @@ module RichSuiteGenerators =
             gen {
                 let! childCount = Gen.choose (1, 3)
 
-                let children = [ 1..childCount ] |> List.map (fun i -> sprintf "dyn%d" i, ref 0)
+                let children = [ 1..childCount ] |> List.map (fun i -> $"dyn%d{i}", ref 0)
 
                 let tree =
                     Test.dynamic
@@ -312,7 +312,7 @@ module RichSuiteGenerators =
 
                     let! condition = Gen.elements (if guardIsMet then metConditions else unmetConditions)
 
-                    let! (tree, expected, counters) = nodeAt (depth - 1) parentId (unmet || not guardIsMet) name
+                    let! tree, expected, counters = nodeAt (depth - 1) parentId (unmet || not guardIsMet) name
 
                     return Test.guarded condition tree, expected, counters
                 }
@@ -320,7 +320,7 @@ module RichSuiteGenerators =
             let taggedGen =
                 gen {
                     let! tag = Gen.elements [ "smoke" ; "slow" ; "flaky" ]
-                    let! (tree, expected, counters) = nodeAt (depth - 1) parentId unmet name
+                    let! tree, expected, counters = nodeAt (depth - 1) parentId unmet name
                     return Test.tag tag tree, expected, counters
                 }
 

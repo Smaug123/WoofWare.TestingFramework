@@ -1,7 +1,6 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
-open FsCheck.FSharp
 open FsUnitTyped
 open NUnit.Framework
 open WoofWare.TestingFramework

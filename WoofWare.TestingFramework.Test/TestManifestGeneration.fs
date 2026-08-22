@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
 open FsCheck.FSharp
@@ -42,7 +42,7 @@ module TestManifestGeneration =
     let private glob (s : string) : GlobPattern =
         match GlobPattern.parse s with
         | Ok p -> p
-        | Error e -> failwith e
+        | Error e -> failwith (GlobParseError.describe e)
 
     let private family (s : string) : FamilyId =
         match FamilyId.make s with
@@ -111,12 +111,12 @@ module TestManifestGeneration =
             | Ok node ->
                 let prefix = GlobPattern.staticDirectoryPrefix decl.Include
 
-                for (address, case) in casesOf node do
+                for address, case in casesOf node do
                     let (CaseInputReference.File input) = case.Input
 
                     let stripped = (input.Split '/' |> List.ofArray) |> List.skip (List.length prefix)
 
-                    address |> List.map Segment.toString |> shouldEqual (("Golden" :: stripped))
+                    address |> List.map Segment.toString |> shouldEqual ("Golden" :: stripped)
 
         let arb =
             Arb.fromGen (
@@ -158,7 +158,7 @@ module TestManifestGeneration =
             match ManifestGeneration.generateForDeclaration decl files with
             | Error e -> failwith (GenerationError.describe e)
             | Ok node ->
-                for (_, case) in casesOf node do
+                for _, case in casesOf node do
                     let (CaseInputReference.File input) = case.Input
 
                     match case.Provenance with
@@ -197,10 +197,10 @@ module TestManifestGeneration =
                 |> List.map (fun c ->
                     match c with
                     | ManifestNode.Case case -> TestPath.toString case.Path, FamilyId.toString case.Family
-                    | other -> failwith (sprintf "expected a case, got %A" other)
+                    | other -> failwith $"expected a case, got %A{other}"
                 )
                 |> shouldEqual [ "a.json", "json-golden" ; "b.txt", "txt-golden" ]
-            | other -> failwith (sprintf "expected one merged group, got %A" other)
+            | other -> failwith $"expected one merged group, got %A{other}"
 
     [<Test>]
     let ``merged groups with disagreeing display names are rejected`` () : unit =
@@ -218,7 +218,7 @@ module TestManifestGeneration =
         | Error [ GenerationError.ConflictingDeclarations (p, reason) ] ->
             p |> shouldEqual (path "Golden")
             reason.Contains "display" |> shouldEqual true
-        | other -> failwith (sprintf "expected a conflicting-declarations error, got %A" other)
+        | other -> failwith $"expected a conflicting-declarations error, got %A{other}"
 
     [<Test>]
     let ``two declarations producing the same case address are rejected`` () : unit =
@@ -240,7 +240,7 @@ module TestManifestGeneration =
                 | _ -> false
             )
             |> shouldEqual true
-        | Ok m -> failwith (sprintf "expected an error, got %A" m)
+        | Ok m -> failwith $"expected an error, got %A{m}"
 
     [<Test>]
     let ``generateFromDirectory of a missing root is an error, not an empty manifest`` () : unit =
@@ -250,7 +250,7 @@ module TestManifestGeneration =
 
         match ManifestGeneration.generateFromDirectory root [ declaration "Cases/**/*.json" ] with
         | Error [ GenerationError.RootNotFound r ] -> r |> shouldEqual root
-        | other -> failwith (sprintf "expected a root-not-found error, got %A" other)
+        | other -> failwith $"expected a root-not-found error, got %A{other}"
 
     [<Test>]
     let ``generateFromDirectory discovers real files without loading test code`` () : unit =

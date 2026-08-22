@@ -23,15 +23,15 @@ module ManifestDrift =
     let describe (d : ManifestDrift) : string =
         match d with
         | ManifestDrift.CaseMissingFromCommitted id ->
-            sprintf "case '%s' is newly generated but not in the committed manifest" (TestId.toString id)
+            $"case '%s{TestId.toString id}' is newly generated but not in the committed manifest"
         | ManifestDrift.CaseNoLongerGenerated id ->
-            sprintf "case '%s' is in the committed manifest but is no longer generated" (TestId.toString id)
+            $"case '%s{TestId.toString id}' is in the committed manifest but is no longer generated"
         | ManifestDrift.CaseChanged (id, reasons) ->
             sprintf "case '%s' has changed: %s" (TestId.toString id) (String.concat ", " reasons)
         | ManifestDrift.GroupMissingFromCommitted id ->
-            sprintf "group '%s' is newly generated but not in the committed manifest" (TestId.toString id)
+            $"group '%s{TestId.toString id}' is newly generated but not in the committed manifest"
         | ManifestDrift.GroupNoLongerGenerated id ->
-            sprintf "group '%s' is in the committed manifest but is no longer generated" (TestId.toString id)
+            $"group '%s{TestId.toString id}' is in the committed manifest but is no longer generated"
         | ManifestDrift.GroupChanged (id, reasons) ->
             sprintf "group '%s' has changed: %s" (TestId.toString id) (String.concat ", " reasons)
         | ManifestDrift.StructuralDrift ->

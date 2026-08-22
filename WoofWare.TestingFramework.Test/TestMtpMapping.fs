@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
 open FsCheck.FSharp
@@ -77,7 +77,7 @@ module TestMtpMapping =
                 let id =
                     match MtpMapping.parseUid update.Uid with
                     | Some id -> id
-                    | None -> failwith (sprintf "uid '%s' does not round-trip" update.Uid)
+                    | None -> failwith $"uid '%s{update.Uid}' does not round-trip"
 
                 update.ParentUid |> shouldEqual (MtpMapping.parentUid id)
 
@@ -89,7 +89,7 @@ module TestMtpMapping =
                     let childIndex = uids |> List.findIndex (fun u -> u = update.Uid)
 
                     if parentIndex >= childIndex then
-                        failwith (sprintf "parent %s published after child %s" parent update.Uid)
+                        failwith $"parent %s{parent} published after child %s{update.Uid}"
 
             // The mapping is faithful per node: display name, traits, and state.
             for node in allNodes do
@@ -105,16 +105,16 @@ module TestMtpMapping =
                     | DiscoveredKind.Case
                     | DiscoveredKind.IndexedCase
                     | DiscoveredKind.DynamicRoot -> ()
-                    | kind -> failwith (sprintf "structure node %A discovered as a test" kind)
+                    | kind -> failwith $"structure node %A{kind} discovered as a test"
                 | MtpNodeState.Container ->
                     node.Diagnostics |> shouldEqual []
 
                     match node.Kind with
                     | DiscoveredKind.Group
                     | DiscoveredKind.IndexedFamily -> ()
-                    | kind -> failwith (sprintf "runnable node %A published as structure" kind)
+                    | kind -> failwith $"runnable node %A{kind} published as structure"
                 | MtpNodeState.Error _ -> node.Diagnostics |> shouldNotEqual []
-                | state -> failwith (sprintf "unexpected discovery state %A" state)
+                | state -> failwith $"unexpected discovery state %A{state}"
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen RichSuiteGenerators.rich) property)
 
@@ -148,7 +148,7 @@ module TestMtpMapping =
                     | TestOutcome.Passed, MtpNodeState.Passed -> ()
                     | TestOutcome.Failed message, MtpNodeState.Failed m -> m |> shouldEqual message
                     | TestOutcome.Skipped reason, MtpNodeState.Skipped r -> r |> shouldEqual reason
-                    | outcome, state -> failwith (sprintf "outcome %A mapped to state %A" outcome state)
+                    | outcome, state -> failwith $"outcome %A{outcome} mapped to state %A{state}"
 
                 update.ParentUid
                 |> shouldEqual (MtpMapping.parentUid (MtpMapping.parseUid update.Uid |> Option.get))
@@ -190,4 +190,4 @@ module TestMtpMapping =
 
         match stateOf "/skipped" with
         | MtpNodeState.Skipped _ -> ()
-        | state -> failwith (sprintf "expected a skip, got %A" state)
+        | state -> failwith $"expected a skip, got %A{state}"
