@@ -2,6 +2,12 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <!--
+      The Microsoft.Testing.Platform package marks every referencing project as a testing
+      platform application, which makes `dotnet test` try to run it. This project is the
+      adapter library, not a test application.
+    -->
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
     <IsPackable>true</IsPackable>
     <PackageId>WoofWare.TestingFramework.Mtp</PackageId>
     <Authors>Patrick Stevens</Authors>

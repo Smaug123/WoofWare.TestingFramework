@@ -54,8 +54,9 @@ in full before anything in them executes.
 ## Projects
 
 * `WoofWare.TestingFramework` — the library, `net8.0`, packable as a NuGet package.
-* `WoofWare.TestingFramework.Test` — NUnit tests over it, `net10.0`. (The framework's own
-  tests deliberately use NUnit rather than the framework itself, to avoid bootstrapping.)
+* `WoofWare.TestingFramework.Test` — NUnit tests over it, `net10.0`, hosted on
+  Microsoft.Testing.Platform via `EnableNUnitRunner`. (The framework's own tests
+  deliberately use NUnit rather than the framework itself, to avoid bootstrapping.)
 * `WoofWare.TestingFramework.Mtp` — the Microsoft.Testing.Platform adapter, `net8.0`,
   packable as a second NuGet package.
 * `WoofWare.TestingFramework.Example` — a worked example consumer (`net10.0`, not packed,
@@ -75,10 +76,22 @@ The solution file is `WoofWare.TestingFramework.slnx` (slnx format).
 The .NET SDK comes from the Nix devshell, so run `dotnet` as `nix develop -c dotnet ...` rather
 than invoking `dotnet` directly.
 
+The test suite runs on Microsoft.Testing.Platform, not VSTest: `global.json` sets
+`test.runner`, and the test project sets `EnableNUnitRunner`, so `NUnit3TestAdapter` is
+hosted inside `WoofWare.TestingFramework.Test`'s own executable with no separate test-host
+process. Consequences for the command line: a project is named with `--project` (a
+positional path is rejected outright), the VSTest-only options are gone (`--logger`,
+`--blame`, `--collect` — passing one fails with exit code 5), `--output Detailed` is what
+prints a line per test (`--verbosity` is now MSBuild's), and `--filter` keeps the VSTest
+`Name~`/`FullyQualifiedName~` syntax via the VSTestBridge. A bare `dotnet test` at the
+repo root runs every Microsoft.Testing.Platform application in the solution — the NUnit
+suite *and* `WoofWare.TestingFramework.Example.Mtp` (the adapter library itself opts out
+with `IsTestingPlatformApplication=false`).
+
 ```bash
 nix develop -c dotnet build
 nix develop -c dotnet test
-nix develop -c dotnet test --no-build --filter "Name~TestName" --verbosity normal
+nix develop -c dotnet test --project WoofWare.TestingFramework.Test/WoofWare.TestingFramework.Test.fsproj --no-build --filter "Name~TestName"
 nix develop -c dotnet fantomas .            # format; CI checks this
 nix develop -c alejandra .                  # format the Nix; CI checks this
 nix build --print-build-logs                # buildDotnetModule; runs the tests in checkPhase
@@ -123,8 +136,10 @@ test covers a failure mode, mutate the implementation and check the test actuall
 ## Gotchas
 
 * Never run the test suite as `dotnet test ... | grep ... | head -N`: `head` closes the pipe, so
-  the reported exit code is head's (always 0) and the `Total tests:` summary — emitted last —
-  is cut off. A run that looks green may have failed. Redirect to a file, then grep the file.
+  the reported exit code is head's (always 0) and the `Test run summary:` block — emitted last —
+  is cut off. A run that looks green may have failed. Redirect to a file, then grep the file for
+  `Test run summary|^ *(total|failed|succeeded|skipped):`. Add `--no-progress --no-ansi` when
+  capturing to a file, or the progress line's escape sequences land in it.
 * `dotnet test --no-build` runs whatever is already in `bin/`. Reverting a source edit does not
   take effect until the next build, so when a suite fails on exactly the test you were poking,
   suspect the stale binary before suspecting the diff.

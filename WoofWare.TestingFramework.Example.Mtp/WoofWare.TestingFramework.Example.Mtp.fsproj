@@ -4,6 +4,13 @@
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <!--
+      `dotnet test` launches this executable (any Microsoft.Testing.Platform application in
+      the solution is a test project under global.json's `test.runner`); going through the
+      `dotnet` muxer rather than a generated apphost keeps the launch path working under
+      the Nix devshell on Linux, where the apphost's libc and Nix's glibc conflict.
+    -->
+    <UseAppHost>false</UseAppHost>
   </PropertyGroup>
 
   <ItemGroup>
