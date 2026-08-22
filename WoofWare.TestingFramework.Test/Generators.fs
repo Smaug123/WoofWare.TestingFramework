@@ -62,6 +62,14 @@ module Generators =
             | None -> failwith "generator invariant: letters are not whitespace"
         )
 
+    let familyId : Gen<FamilyId> =
+        nameSegmentString
+        |> Gen.map (fun s ->
+            match FamilyId.make s with
+            | Some f -> f
+            | None -> failwith "generator invariant: letters are not whitespace"
+        )
+
     let platform : Gen<Platform> =
         Gen.oneof
             [
@@ -126,5 +134,130 @@ module Generators =
                 {
                     Platform = platform
                     EnvironmentVariables = Map.ofList vars
+                }
+        }
+
+    let private sourceRange : Gen<SourceRange> =
+        gen {
+            let! startLine = Gen.choose (1, 100)
+            let! startColumn = Gen.choose (1, 100)
+            let! endLine = Gen.choose (1, 100)
+            let! endColumn = Gen.choose (1, 100)
+
+            return
+                {
+                    StartLine = startLine
+                    StartColumn = startColumn
+                    EndLine = endLine
+                    EndColumn = endColumn
+                }
+        }
+
+    let private originRole : Gen<OriginRole> =
+        Gen.elements
+            [
+                OriginRole.CaseInput
+                OriginRole.FamilyDeclaration
+                OriginRole.TestImplementation
+                OriginRole.GeneratorInvocation
+                OriginRole.GeneratorDefinition
+            ]
+
+    let testOrigin : Gen<TestOrigin> =
+        gen {
+            let! role = originRole
+            let! file = stringOf [ 'a' ; 'b' ; '/' ; '.' ] 1 8
+            let! range = Gen.optionOf sourceRange
+            let! description = Gen.optionOf nameSegmentString
+
+            return
+                {
+                    Role = role
+                    Location =
+                        {
+                            File = file
+                            Range = range
+                        }
+                    Description = description
+                }
+        }
+
+    let provenance : Gen<Provenance> =
+        gen {
+            let! primary = testOrigin
+            let! n = Gen.choose (0, 2)
+            let! related = Gen.listOfLength n testOrigin
+
+            return
+                {
+                    Primary = primary
+                    Related = related
+                }
+        }
+
+    let private manifestCase : Gen<ManifestCase> =
+        gen {
+            let! path = testPath
+            let! displayName = testName
+            let! family = familyId
+            let! inputPath = stringOf [ 'a' ; 'b' ; '/' ; '.' ] 1 8
+            let! n = Gen.choose (0, 2)
+            let! tags = Gen.listOfLength n tag
+            let! provenance = Gen.optionOf provenance
+
+            return
+                {
+                    Path = path
+                    DisplayName = displayName
+                    Family = family
+                    Input = CaseInputReference.File inputPath
+                    Tags = tags
+                    Provenance = provenance
+                }
+        }
+
+    let rec private manifestNodeSized (size : int) : Gen<ManifestNode> =
+        if size <= 0 then
+            manifestCase |> Gen.map ManifestNode.Case
+        else
+            Gen.frequency
+                [
+                    3, manifestCase |> Gen.map ManifestNode.Case
+                    2,
+                    gen {
+                        let! path = testPath
+                        let! displayName = testName
+                        let! n = Gen.choose (0, 2)
+                        let! tags = Gen.listOfLength n tag
+                        let! provenance = Gen.optionOf provenance
+                        let! childCount = Gen.choose (0, 3)
+                        let! children = Gen.listOfLength childCount (manifestNodeSized (size / 2))
+
+                        return
+                            ManifestNode.Group
+                                {
+                                    Path = path
+                                    DisplayName = displayName
+                                    Tags = tags
+                                    Provenance = provenance
+                                    Children = children
+                                }
+                    }
+                    1,
+                    gen {
+                        let! condition = Gen.resize 3 condition
+                        let! inner = manifestNodeSized (size / 2)
+                        return ManifestNode.Guarded (condition, inner)
+                    }
+                ]
+
+    let manifest : Gen<Manifest> =
+        gen {
+            let! n = Gen.choose (0, 3)
+            let! nodes = Gen.listOfLength n (Gen.sized manifestNodeSized |> Gen.resize 6)
+
+            return
+                {
+                    Nodes = nodes
                 }
         }
