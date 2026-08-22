@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WoofWare.TestingFramework/WoofWare.TestingFramework.fsproj" />
+  <Project Path="WoofWare.TestingFramework.Test/WoofWare.TestingFramework.Test.fsproj" />
+</Solution>
