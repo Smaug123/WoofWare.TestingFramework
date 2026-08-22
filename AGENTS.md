@@ -1,12 +1,46 @@
 # WoofWare.TestingFramework
 
-A testing framework for .NET, written in F#. Currently a skeleton: the projects build, pack,
-and run their tests, but the framework does not yet do anything.
+A testing framework for .NET, written in F#. The guiding idea (see `docs/vision/`): test
+topology should be reified as data at the earliest possible phase, so that static manifests
+allow discovery without a build; you pay for building or running code only when the topology
+truly is dynamic.
+
+## Architecture
+
+The library is a phase-aware test-plan engine. Compile order in the `.fsproj` is the
+dependency order:
+
+* Addresses: `TestName`, `TestId` (`Segment`/`TestPath`/`TestId` — stable, hierarchical,
+  canonically string-encoded), `Tag`.
+* Data IRs: `Provenance` (origin roles per `docs/vision/provenance.md`), `Condition`
+  (serializable guard predicates, evaluated purely against a captured
+  `ConditionEnvironment`), `Glob`, `Manifest` (the serializable project-static topology;
+  hand-rolled System.Text.Json wire format, versioned).
+* Frontends: `ManifestGeneration` (glob declarations + directory listing → manifest; pure
+  core, filesystem shell) and `TestTree` (`Test.*` combinators for build-static code-declared
+  topology: cases, groups, guards, tags, indexed families, opaque dynamic roots). Bodies
+  have one canonical form — `TestBody = CancellationToken -> Task<TestOutcome>` — with
+  synchronous, F# `Async`, and `Task` authoring adapters (`Test.case`/`caseAsync`/`caseTask`
+  and the handler/dynamic equivalents): the authoring style is sugar, not architecture.
+* Engine: `Binding` (`Engine.bind` merges code tree + manifests by stable id, validates
+  handlers/duplicates, reports *all* errors), `Discovery` (lists topology, executes no test
+  bodies), `Runner` (selection by subtree/tag; unmet guards report Skipped, preserving
+  topology; indexed keys resolve directly without enumeration; dynamic factories run only
+  when selected; `runCancellable` hands a token to every body, and an interrupted run is
+  flagged rather than mistaken for a complete one), `TestProgram` (console entry point: `--list`, `--write-manifest`,
+  `--manifest`, `--id`, `--tag`, `--root`; exit codes 0/1/2).
+
+Key invariants, all property-tested: id/manifest/glob round-trips are exact; discovery and
+binding never execute test bodies or dynamic factories; running a selection executes exactly
+the selected bodies exactly once; an explicit selector that matches nothing fails the run;
+manifest input paths cannot escape their root; indexed and dynamic expansions are validated
+in full before anything in them executes.
 
 ## Projects
 
-* `WoofWare.TestingFramework` — the library, `net10.0`, packable as a NuGet package.
-* `WoofWare.TestingFramework.Test` — NUnit tests over it, `net10.0`.
+* `WoofWare.TestingFramework` — the library, `net8.0`, packable as a NuGet package.
+* `WoofWare.TestingFramework.Test` — NUnit tests over it, `net10.0`. (The framework's own
+  tests deliberately use NUnit rather than the framework itself, to avoid bootstrapping.)
 
 `InternalsVisibleTo` is set from the library to the test project (`AssemblyInfo.fs`), so tests
 may reach internals.
