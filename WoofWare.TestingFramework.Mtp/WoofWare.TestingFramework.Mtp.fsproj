@@ -29,6 +29,19 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Testing.Platform" Version="2.3.3" />
+    <!--
+      Referenced for its dotnet test integration, which flows to consumers: without it,
+      the pre-.NET-10 `dotnet test` exits 0 against an MTP application having run nothing.
+      The package's own buildTransitive props (see buildTransitive/) temper it for F#
+      consumers; the properties they set are also set explicitly on this repo's own
+      consumers, because packaged props only flow through PackageReference, not
+      ProjectReference.
+    -->
+    <PackageReference Include="Microsoft.Testing.Platform.MSBuild" Version="2.3.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive/WoofWare.TestingFramework.Mtp.props" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
 
   <ItemGroup>

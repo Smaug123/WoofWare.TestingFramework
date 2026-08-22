@@ -11,6 +11,16 @@
       the Nix devshell on Linux, where the apphost's libc and Nix's glibc conflict.
     -->
     <UseAppHost>false</UseAppHost>
+    <!--
+      The entry point is the hand-written Program.fs; Microsoft.Testing.Platform.MSBuild
+      (which arrives transitively through the adapter) must not generate one, nor append
+      any generated source after it — F# requires the [<EntryPoint>] to be the last
+      declaration in the last file. A NuGet consumer of WoofWare.TestingFramework.Mtp gets
+      these defaults from the package's buildTransitive props; this project consumes the
+      adapter by ProjectReference, which packaged props do not flow through.
+    -->
+    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
+    <GenerateSelfRegisteredExtensions>false</GenerateSelfRegisteredExtensions>
   </PropertyGroup>
 
   <ItemGroup>
