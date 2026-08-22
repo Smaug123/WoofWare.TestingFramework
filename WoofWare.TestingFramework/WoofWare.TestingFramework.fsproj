@@ -17,6 +17,8 @@
   <ItemGroup>
     <Compile Include="AssemblyInfo.fs" />
     <Compile Include="TestName.fs" />
+    <Compile Include="TestId.fs" />
+    <Compile Include="Tag.fs" />
     <EmbeddedResource Include="version.json" />
   </ItemGroup>
 
