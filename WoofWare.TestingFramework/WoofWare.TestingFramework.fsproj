@@ -30,6 +30,7 @@
     <Compile Include="SuiteDefinition.fs" />
     <Compile Include="Binding.fs" />
     <Compile Include="Discovery.fs" />
+    <Compile Include="Runner.fs" />
     <EmbeddedResource Include="version.json" />
   </ItemGroup>
 
