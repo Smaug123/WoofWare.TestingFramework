@@ -25,6 +25,9 @@
     <Compile Include="JsonHelpers.fs" />
     <Compile Include="Manifest.fs" />
     <Compile Include="ManifestGeneration.fs" />
+    <Compile Include="TestOutcome.fs" />
+    <Compile Include="TestTree.fs" />
+    <Compile Include="SuiteDefinition.fs" />
     <EmbeddedResource Include="version.json" />
   </ItemGroup>
 
