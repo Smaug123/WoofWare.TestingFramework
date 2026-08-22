@@ -1,13 +1,15 @@
 namespace WoofWare.TestingFramework
 
-/// A label attached to a node in a test plan, used for filtering. Construct with `Tag.make`;
-/// a `Tag` is therefore proof that the label is non-empty and has no surrounding whitespace.
+/// A label attached to a node in a test plan, used for filtering.
+///
+/// Construct with `Tag.make`.
 ///
 /// A tag on a group applies to every test in that group's subtree.
 [<Struct>]
 type Tag =
     private
         {
+            /// Smart constructor ensures that this is non-empty and has no leading or trailing whitespace.
             Tag : string
         }
 

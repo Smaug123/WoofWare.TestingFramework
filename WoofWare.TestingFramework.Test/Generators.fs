@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck.FSharp
 open FsCheck

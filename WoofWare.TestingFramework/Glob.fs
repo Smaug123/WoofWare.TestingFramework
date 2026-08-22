@@ -1,11 +1,12 @@
 namespace WoofWare.TestingFramework
 
-/// A piece of one glob component: a literal run, a single-character wildcard '?', or a
-/// within-component run wildcard '*' (never matches '/').
+/// A piece of one glob component.
 [<RequireQualifiedAccess>]
 type GlobPart =
     | Literal of string
+    /// Represented by '?'
     | AnyChar
+    /// Represented by '*' (does not match the '/' character, which exclusively separates components)
     | AnyRun
 
 /// One '/'-separated component of a glob pattern.
@@ -14,6 +15,27 @@ type GlobComponent =
     | Parts of GlobPart list
     /// The component "**": matches zero or more whole path components.
     | AnyDirectories
+
+/// A reason why we were unable to parse a string as a glob or a component of a glob.
+[<RequireQualifiedAccess>]
+type GlobParseError =
+    | WasEmpty
+    /// The '%' sign is reserved for a future MSBuild-like escaping character.
+    | ContainsPercent of original : string
+    | ContainsEmptyComponent of original : string
+    /// A double star may only be an *entire* component; a *part* of a component which
+    /// contains a double star is rejected.
+    | ContainsDoubleStar of globComponent : string
+
+[<RequireQualifiedAccess>]
+module GlobParseError =
+    let describe (g : GlobParseError) : string =
+        match g with
+        | GlobParseError.WasEmpty -> "glob pattern may not be empty"
+        | GlobParseError.ContainsPercent s ->
+            $"glob pattern '%s{s}' contains '%%', which is reserved for a future escaping syntax"
+        | GlobParseError.ContainsEmptyComponent s -> $"glob pattern '%s{s}' contains an empty component"
+        | GlobParseError.ContainsDoubleStar s -> $"'**' may only be a whole path component, but got component '%s{s}'"
 
 /// A glob over '/'-separated relative paths. Construct with `GlobPattern.parse`.
 ///
@@ -42,11 +64,11 @@ module GlobPattern =
                     Components = components
                 }
 
-    let private parseComponent (s : string) : Result<GlobComponent, string> =
+    let private parseComponent (s : string) : Result<GlobComponent, GlobParseError> =
         if s = "**" then
             Ok GlobComponent.AnyDirectories
         elif s.Contains "**" then
-            Error (sprintf "'**' may only be a whole path component, but got component '%s'" s)
+            Error (GlobParseError.ContainsDoubleStar s)
         else
             let parts = ResizeArray<GlobPart> ()
             let literal = System.Text.StringBuilder ()
@@ -71,19 +93,19 @@ module GlobPattern =
 
     /// Parses a pattern such as "Cases/**/*.json". Empty patterns, leading or trailing '/',
     /// and empty components are rejected.
-    let parse (s : string) : Result<GlobPattern, string> =
+    let parse (s : string) : Result<GlobPattern, GlobParseError> =
         if System.String.IsNullOrEmpty s then
-            Error "glob pattern may not be empty"
+            Error GlobParseError.WasEmpty
         elif s.Contains '%' then
             // Reserved so that a future %XX escaping syntax (matching the Segment encoding
             // and MSBuild's value escaping) cannot change the meaning of any pattern that
             // parses today.
-            Error (sprintf "glob pattern '%s' contains '%%', which is reserved for a future escaping syntax" s)
+            Error (GlobParseError.ContainsPercent s)
         else
             let components = s.Split '/'
 
             if components |> Array.exists System.String.IsNullOrEmpty then
-                Error (sprintf "glob pattern '%s' contains an empty component" s)
+                Error (GlobParseError.ContainsEmptyComponent s)
             else
                 (Ok [], components)
                 ||> Array.fold (fun acc c ->
@@ -106,6 +128,7 @@ module GlobPattern =
         | GlobPart.AnyChar -> "?"
         | GlobPart.AnyRun -> "*"
 
+    /// Round-trip representation of this glob.
     let toString (p : GlobPattern) : string =
         p.Components
         |> List.map (fun c ->

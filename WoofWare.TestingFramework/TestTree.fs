@@ -48,7 +48,7 @@ module Test =
     /// fast at suite-construction time.
     let internal parseName (name : string) : Segment * TestName =
         match TestName.make name with
-        | None -> invalidArg (nameof name) (sprintf "test name must be non-empty, but got %A" name)
+        | None -> invalidArg (nameof name) $"test name must be non-empty, but got %A{name}"
         | Some display ->
             match Segment.make (TestName.toString display) with
             | None -> invalidArg (nameof name) "unreachable: a TestName is non-empty"

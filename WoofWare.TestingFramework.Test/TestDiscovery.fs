@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
 open FsCheck.FSharp
@@ -45,7 +45,7 @@ module TestDiscovery =
                 plan
             |> ignore
 
-            for (_, counter) in s.Cases do
+            for _, counter in s.Cases do
                 counter.Value |> shouldEqual 0
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen SuiteGenerators.suite) property)
@@ -63,7 +63,7 @@ module TestDiscovery =
                 plan
             |> ignore
 
-            for (_, counter, _) in s.Counters do
+            for _, counter, _ in s.Counters do
                 counter.Value |> shouldEqual 0
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen RichSuiteGenerators.rich) property)
@@ -94,7 +94,7 @@ module TestDiscovery =
             node.Diagnostics
             |> List.exists (fun d -> d.Contains "duplicate key 'k'")
             |> shouldEqual true
-        | other -> failwith (sprintf "expected one node, got %A" other)
+        | other -> failwith $"expected one node, got %A{other}"
 
     [<Test>]
     let ``discovery never executes a dynamic factory`` () : unit =
@@ -123,7 +123,7 @@ module TestDiscovery =
         | [ node ] ->
             node.Kind |> shouldEqual DiscoveredKind.DynamicRoot
             node.Children |> shouldEqual []
-        | other -> failwith (sprintf "expected one node, got %A" other)
+        | other -> failwith $"expected one node, got %A{other}"
 
     [<Test>]
     let ``indexed families expand only on request`` () : unit =
@@ -145,7 +145,7 @@ module TestDiscovery =
         | [ node ] ->
             node.Kind |> shouldEqual DiscoveredKind.IndexedFamily
             node.Children |> shouldEqual []
-        | other -> failwith (sprintf "expected one node, got %A" other)
+        | other -> failwith $"expected one node, got %A{other}"
 
         listed.Value |> shouldEqual 0
 
@@ -162,7 +162,7 @@ module TestDiscovery =
             node.Children
             |> List.map (fun c -> TestId.toString c.Id, c.Kind)
             |> shouldEqual [ "fam/k1", DiscoveredKind.IndexedCase ; "fam/k2", DiscoveredKind.IndexedCase ]
-        | other -> failwith (sprintf "expected one node, got %A" other)
+        | other -> failwith $"expected one node, got %A{other}"
 
     [<Test>]
     let ``a throwing key enumeration becomes a diagnostic, not a crash`` () : unit =
@@ -193,7 +193,7 @@ module TestDiscovery =
             |> shouldEqual true
 
             caseNode.Kind |> shouldEqual DiscoveredKind.Case
-        | other -> failwith (sprintf "expected two nodes, got %A" other)
+        | other -> failwith $"expected two nodes, got %A{other}"
 
     [<Test>]
     let ``guards and tags accumulate down the tree as data`` () : unit =
@@ -224,7 +224,7 @@ module TestDiscovery =
             |> List.map Tag.toString
             |> List.sort
             |> shouldEqual [ "inner" ; "outer" ]
-        | other -> failwith (sprintf "expected one case, got %A" other)
+        | other -> failwith $"expected one case, got %A{other}"
 
     [<Test>]
     let ``discovered ids are unique across the tree`` () : unit =

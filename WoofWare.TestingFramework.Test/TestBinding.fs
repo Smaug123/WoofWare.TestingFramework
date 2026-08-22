@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
 open FsCheck.FSharp
@@ -86,7 +86,7 @@ module TestBinding =
 
         match Engine.bind (suiteOf tree) [] with
         | Error [ BindError.DuplicateId id ] -> TestId.toString id |> shouldEqual "g/x"
-        | other -> failwith (sprintf "expected exactly one duplicate-id error, got %A" other)
+        | other -> failwith $"expected exactly one duplicate-id error, got %A{other}"
 
     [<Test>]
     let ``a case and a group with the same address are a bind error`` () : unit =
@@ -94,7 +94,7 @@ module TestBinding =
 
         match Engine.bind (suiteOf tree) [] with
         | Error [ BindError.DuplicateId id ] -> TestId.toString id |> shouldEqual "x"
-        | other -> failwith (sprintf "expected exactly one duplicate-id error, got %A" other)
+        | other -> failwith $"expected exactly one duplicate-id error, got %A{other}"
 
     [<Test>]
     let ``same-address groups merge their children`` () : unit =
@@ -138,7 +138,7 @@ module TestBinding =
         | Error [ BindError.MissingFamilyHandler (f, id) ] ->
             FamilyId.toString f |> shouldEqual "orphan"
             TestId.toString id |> shouldEqual "x"
-        | other -> failwith (sprintf "expected a missing-handler error, got %A" other)
+        | other -> failwith $"expected a missing-handler error, got %A{other}"
 
     [<Test>]
     let ``registering the same family twice is a bind error`` () : unit =
@@ -170,7 +170,7 @@ module TestBinding =
         | Error [ BindError.ConflictingGroupDefinitions (id, reason) ] ->
             TestId.toString id |> shouldEqual "g"
             reason.Contains "guards" |> shouldEqual true
-        | other -> failwith (sprintf "expected a conflicting-definitions error, got %A" other)
+        | other -> failwith $"expected a conflicting-definitions error, got %A{other}"
 
     [<Test>]
     let ``a multi-segment manifest case expands into implicit groups`` () : unit =
@@ -190,7 +190,7 @@ module TestBinding =
             | [ root ] ->
                 root.Kind |> shouldEqual DiscoveredKind.Group
                 TestId.toString root.Id |> shouldEqual "a"
-            | other -> failwith (sprintf "expected one root, got %A" other)
+            | other -> failwith $"expected one root, got %A{other}"
 
     [<Test>]
     let ``a declared family without a handler is a bind error`` () : unit =
@@ -203,13 +203,13 @@ module TestBinding =
                             (path "G")
                             (match GlobPattern.parse "Cases/**" with
                              | Ok g -> g
-                             | Error e -> failwith e)
+                             | Error e -> failwith (GlobParseError.describe e))
                     ]
             }
 
         match Engine.bind suite [] with
         | Error [ BindError.UnhandledFamilyDeclaration f ] -> FamilyId.toString f |> shouldEqual "orphan"
-        | other -> failwith (sprintf "expected an unhandled-declaration error, got %A" other)
+        | other -> failwith $"expected an unhandled-declaration error, got %A{other}"
 
     [<Test>]
     let ``manifest input paths cannot escape the root`` () : unit =
@@ -234,7 +234,7 @@ module TestBinding =
             | Error [ BindError.InvalidInputPath (id, p, _) ] ->
                 TestId.toString id |> shouldEqual "x"
                 p |> shouldEqual input
-            | other -> failwith (sprintf "input %A: expected an invalid-input-path error, got %A" input other)
+            | other -> failwith $"input %A{input}: expected an invalid-input-path error, got %A{other}"
 
         escaping "../outside.txt"
         escaping "a/../../outside.txt"
@@ -294,8 +294,8 @@ module TestBinding =
                     | [ node ] ->
                         match node.Payload with
                         | BoundPayload.BCase body -> body
-                        | other -> failwith (sprintf "expected a case, got %A" other)
-                    | other -> failwith (sprintf "expected one root, got %A" other)
+                        | other -> failwith $"expected a case, got %A{other}"
+                    | other -> failwith $"expected one root, got %A{other}"
 
                 (body System.Threading.CancellationToken.None).GetAwaiter().GetResult ()
                 |> shouldEqual TestOutcome.Passed
@@ -348,7 +348,7 @@ module TestBinding =
             |> List.map (fun e ->
                 match e with
                 | BindError.DuplicateId id -> TestId.toString id
-                | other -> failwith (sprintf "unexpected error %A" other)
+                | other -> failwith $"unexpected error %A{other}"
             )
             |> List.sort
             |> shouldEqual [ "x" ; "x/y" ]
@@ -408,7 +408,7 @@ module TestBinding =
                     provenance.Related
                     |> List.map (fun o -> o.Role, o.Location)
                     |> shouldEqual [ OriginRole.TestImplementation, location ]
-            | other -> failwith (sprintf "expected one case, got %A" other)
+            | other -> failwith $"expected one case, got %A{other}"
 
     [<Test>]
     let ``binding executes no test bodies`` () : unit =
@@ -416,7 +416,7 @@ module TestBinding =
             match Engine.bind (suiteOf s.Tree) [] with
             | Error errors -> failwith (errors |> List.map BindError.describe |> String.concat "; ")
             | Ok _ ->
-                for (_, counter) in s.Cases do
+                for _, counter in s.Cases do
                     counter.Value |> shouldEqual 0
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen SuiteGenerators.suite) property)

@@ -1,14 +1,15 @@
 namespace WoofWare.TestingFramework
 
-/// One component of a test address. Construct with `Segment.make`, which is the only way to
-/// obtain one; a `Segment` is therefore proof that the component is non-empty.
+/// One component of a test address.
 ///
-/// A segment is an exact string: no trimming or normalisation is performed, because segments
-/// are addresses and two addresses differing only in whitespace are different addresses.
+/// Construct with `Segment.make`, which is the only way to obtain one.
+///
+/// There's no trimming or normalisation; two segments differing in whitespace are different address components.
 [<Struct>]
 type Segment =
     private
         {
+            /// Smart constructor ensures that this is non-empty.
             Segment : string
         }
 
@@ -27,6 +28,7 @@ module Segment =
                     Segment = s
                 }
 
+    /// Round-trippable representation.
     let toString (s : Segment) : string = s.Segment
 
     /// Renders a segment for inclusion in a path string: '%' becomes "%25" and '/' becomes

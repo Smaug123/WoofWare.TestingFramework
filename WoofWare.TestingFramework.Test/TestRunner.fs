@@ -1,10 +1,11 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
 open FsCheck.FSharp
 open FsUnitTyped
 open NUnit.Framework
 open WoofWare.TestingFramework
+open System.Threading.Tasks
 
 [<TestFixture>]
 [<Parallelizable(ParallelScope.All)>]
@@ -63,7 +64,7 @@ module TestRunner =
             for r in report.Results do
                 r.Outcome |> shouldEqual TestOutcome.Passed
 
-            for (_, counter) in s.Cases do
+            for _, counter in s.Cases do
                 counter.Value |> shouldEqual 1
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen SuiteGenerators.suite) property)
@@ -74,7 +75,7 @@ module TestRunner =
             let report = Runner.run env (Selection.Subtrees [ focus ]) (bind s.Tree)
             resultIds report |> shouldEqual [ TestId.toString focus ]
 
-            for (id, counter) in s.Cases do
+            for id, counter in s.Cases do
                 counter.Value |> shouldEqual (if id = focus then 1 else 0)
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen SuiteGenerators.suiteWithFocus) property)
@@ -99,7 +100,7 @@ module TestRunner =
             |> List.sort
             |> shouldEqual (expected |> List.map (fst >> TestId.toString) |> List.sort)
 
-            for (id, counter) in s.Cases do
+            for id, counter in s.Cases do
                 counter.Value
                 |> shouldEqual (if TestId.isAncestorOrSelf ancestor id then 1 else 0)
 
@@ -137,10 +138,10 @@ module TestRunner =
 
             match skipped.Outcome with
             | TestOutcome.Skipped reason -> reason.Contains "UNSET_VAR" |> shouldEqual true
-            | other -> failwith (sprintf "expected Skipped, got %A" other)
+            | other -> failwith $"expected Skipped, got %A{other}"
 
             ran.Outcome |> shouldEqual TestOutcome.Passed
-        | other -> failwith (sprintf "expected two results, got %A" other)
+        | other -> failwith $"expected two results, got %A{other}"
 
         executed.Value |> shouldEqual 1
 
@@ -161,8 +162,8 @@ module TestRunner =
 
             match result.Outcome with
             | TestOutcome.Skipped _ -> ()
-            | other -> failwith (sprintf "expected Skipped, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Skipped, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
     [<Test>]
     let ``an exception escaping a body becomes a Failed outcome`` () : unit =
@@ -178,10 +179,10 @@ module TestRunner =
         | [ threw ; fine ] ->
             (match threw.Outcome with
              | TestOutcome.Failed message -> message.Contains "kaboom" |> shouldEqual true
-             | other -> failwith (sprintf "expected Failed, got %A" other))
+             | other -> failwith $"expected Failed, got %A{other}")
 
             fine.Outcome |> shouldEqual TestOutcome.Passed
-        | other -> failwith (sprintf "expected two results, got %A" other)
+        | other -> failwith $"expected two results, got %A{other}"
 
     [<Test>]
     let ``tag selection selects the tagged subtree`` () : unit =
@@ -265,8 +266,8 @@ module TestRunner =
 
             match result.Outcome with
             | TestOutcome.Failed message -> message.Contains "missing" |> shouldEqual true
-            | other -> failwith (sprintf "expected Failed, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Failed, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
     [<Test>]
     let ``an unmet guard on a family skips without enumerating`` () : unit =
@@ -295,8 +296,8 @@ module TestRunner =
         | [ result ] ->
             match result.Outcome with
             | TestOutcome.Skipped _ -> ()
-            | other -> failwith (sprintf "expected Skipped, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Skipped, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
     [<Test>]
     let ``a dynamic subtree expands and runs when selected`` () : unit =
@@ -376,8 +377,8 @@ module TestRunner =
 
             match result.Outcome with
             | TestOutcome.Failed message -> message.Contains "no database" |> shouldEqual true
-            | other -> failwith (sprintf "expected Failed, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Failed, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
     [<Test>]
     let ``an invalid dynamic expansion fails atomically, before any body runs`` () : unit =
@@ -404,8 +405,8 @@ module TestRunner =
 
             match result.Outcome with
             | TestOutcome.Failed message -> message.Contains "duplicate" |> shouldEqual true
-            | other -> failwith (sprintf "expected Failed, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Failed, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
     [<Test>]
     let ``an invalid name anywhere in a dynamic expansion fails atomically`` () : unit =
@@ -435,8 +436,8 @@ module TestRunner =
         | [ result ] ->
             match result.Outcome with
             | TestOutcome.Failed message -> message.Contains "invalid name" |> shouldEqual true
-            | other -> failwith (sprintf "expected Failed, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Failed, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
     [<Test>]
     let ``duplicate indexed keys fail the family atomically, before any case runs`` () : unit =
@@ -462,8 +463,8 @@ module TestRunner =
 
             match result.Outcome with
             | TestOutcome.Failed message -> message.Contains "duplicate keys" |> shouldEqual true
-            | other -> failwith (sprintf "expected Failed, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Failed, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
     [<Test>]
     let ``a selector deeper than a family key is unmatched, not truncated`` () : unit =
@@ -535,8 +536,8 @@ module TestRunner =
 
             match result.Outcome with
             | TestOutcome.Skipped _ -> ()
-            | other -> failwith (sprintf "expected Skipped, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Skipped, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
         report.UnmatchedSelectors |> shouldEqual []
 
@@ -569,7 +570,7 @@ module TestRunner =
                  | TestOutcome.Passed -> false
                  | TestOutcome.Skipped _ -> true
                  | TestOutcome.Failed message ->
-                     failwith (sprintf "unexpected failure at %s: %s" (TestId.toString r.Id) message))
+                     failwith $"unexpected failure at %s{TestId.toString r.Id}: %s{message}")
             )
             |> List.sort
             |> shouldEqual (
@@ -578,15 +579,11 @@ module TestRunner =
                 |> List.sort
             )
 
-            for (id, counter, runs) in s.Counters do
-                if counter.Value <> (if runs then 1 else 0) then
-                    failwith (
-                        sprintf
-                            "body at %s executed %d times, expected %d"
-                            (TestId.toString id)
-                            counter.Value
-                            (if runs then 1 else 0)
-                    )
+            for id, counter, runs in s.Counters do
+                let expected = if runs then 1 else 0
+
+                if counter.Value <> expected then
+                    failwith $"body at %s{TestId.toString id} executed %d{counter.Value} times, expected %d{expected}"
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen RichSuiteGenerators.rich) property)
 
@@ -602,10 +599,8 @@ module TestRunner =
                     })
                 Test.caseAsync "async-fail" (async { return TestOutcome.Failed "async says no" })
                 Test.caseAsync "async-throw" (async { return failwith "async kaboom" })
-                Test.caseTask "task-pass" (fun _ -> System.Threading.Tasks.Task.FromResult TestOutcome.Passed)
-                Test.caseTask
-                    "task-throw"
-                    (fun _ -> System.Threading.Tasks.Task.FromException<TestOutcome> (System.Exception "task kaboom"))
+                Test.caseTask "task-pass" (fun _ -> Task.FromResult TestOutcome.Passed)
+                Test.caseTask "task-throw" (fun _ -> Task.FromException<TestOutcome> (System.Exception "task kaboom"))
             ]
 
         let report = Runner.run env Selection.All (bind tree)
@@ -639,7 +634,7 @@ module TestRunner =
                     "observer"
                     (fun ct ->
                         received.Value <- ct
-                        System.Threading.Tasks.Task.FromResult TestOutcome.Passed
+                        Task.FromResult TestOutcome.Passed
                     )
             ]
 
@@ -744,7 +739,7 @@ module TestRunner =
                     "cancels mid-flight"
                     (fun _ ->
                         source.Cancel ()
-                        System.Threading.Tasks.Task.FromCanceled<TestOutcome> source.Token
+                        Task.FromCanceled<TestOutcome> source.Token
                     )
             ]
 
@@ -754,8 +749,8 @@ module TestRunner =
         | [ result ] ->
             match result.Outcome with
             | TestOutcome.Skipped reason -> reason.Contains "cancelled" |> shouldEqual true
-            | other -> failwith (sprintf "expected Skipped, got %A" other)
-        | other -> failwith (sprintf "expected one result, got %A" other)
+            | other -> failwith $"expected Skipped, got %A{other}"
+        | other -> failwith $"expected one result, got %A{other}"
 
         report.Interrupted |> shouldEqual true
 

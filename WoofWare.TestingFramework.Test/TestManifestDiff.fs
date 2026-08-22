@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
 open FsCheck.FSharp
@@ -113,7 +113,7 @@ module TestManifestDiff =
         | [ ManifestDrift.CaseChanged (id, reasons) ] ->
             TestId.toString id |> shouldEqual "G/a"
             reasons |> shouldEqual [ "input differs" ]
-        | other -> failwith (sprintf "expected one changed case, got %A" other)
+        | other -> failwith $"expected one changed case, got %A{other}"
 
     [<Test>]
     let ``a guard change on an ancestor is a change to the cases beneath it`` () : unit =
@@ -161,7 +161,7 @@ module TestManifestDiff =
                 (path "Golden")
                 (match GlobPattern.parse "Cases/**/*.txt" with
                  | Ok g -> g
-                 | Error e -> failwith e)
+                 | Error e -> failwith (GlobParseError.describe e))
 
         let before = [ "Cases/a.txt" ]
         let after = [ "Cases/a.txt" ; "Cases/sub/b.txt" ]
@@ -175,4 +175,4 @@ module TestManifestDiff =
                 d = ManifestDrift.CaseMissingFromCommitted (TestId.parse "Golden/sub/b.txt" |> Option.get)
             )
             |> shouldEqual true
-        | other -> failwith (sprintf "generation failed: %A" other)
+        | other -> failwith $"generation failed: %A{other}"

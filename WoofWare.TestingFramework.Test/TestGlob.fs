@@ -1,4 +1,4 @@
-namespace WoofWare.TestingFramework.Test
+namespace WoofWare.TestingFramework.Tests
 
 open FsCheck
 open FsCheck.FSharp
@@ -168,8 +168,8 @@ module TestGlob =
         // later cannot change the meaning of any pattern that parses today.
         for pattern in [ "100%" ; "Cases/100%25/*.json" ; "%" ; "a%b/c" ] do
             match GlobPattern.parse pattern with
-            | Error e -> e.Contains "reserved" |> shouldEqual true
-            | Ok _ -> failwith (sprintf "expected '%s' to be rejected" pattern)
+            | Error (GlobParseError.ContainsPercent _) -> ()
+            | _ -> failwith $"expected '%s{pattern}' to be rejected"
 
     [<Test>]
     let ``matching is polynomial in the number of ** components`` () : unit =
@@ -178,7 +178,7 @@ module TestGlob =
         let pattern =
             match GlobPattern.parse (String.concat "/" (List.replicate 24 "**") + "/z") with
             | Ok p -> p
-            | Error e -> failwith e
+            | Error e -> failwith (GlobParseError.describe e)
 
         let path = String.concat "/" (List.replicate 20 "a")
         let watch = System.Diagnostics.Stopwatch.StartNew ()
@@ -191,7 +191,7 @@ module TestGlob =
         let pattern (s : string) : GlobPattern =
             match GlobPattern.parse s with
             | Ok p -> p
-            | Error e -> failwith e
+            | Error e -> failwith (GlobParseError.describe e)
 
         GlobPattern.isMatch (pattern "Cases/**/*.json") "Cases/a.json"
         |> shouldEqual true

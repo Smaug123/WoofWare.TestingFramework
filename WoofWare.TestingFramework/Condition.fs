@@ -22,9 +22,13 @@ type Condition =
     | EnvironmentVariableSet of name : string
     /// True iff the named environment variable is set and equal (ordinal) to `value`.
     | EnvironmentVariableEquals of name : string * value : string
+    /// True iff the current executing environment is the given operating-system family.
     | OnPlatform of Platform
+    /// Unary negation of a condition.
     | Not of Condition
+    /// Binary conjunction of conditions.
     | And of Condition * Condition
+    /// Binary disjunction of conditions.
     | Or of Condition * Condition
 
 /// A snapshot of the parts of the world that conditions may consult.
@@ -36,28 +40,20 @@ type ConditionEnvironment =
 
 [<RequireQualifiedAccess>]
 module ConditionEnvironment =
+    open System.Runtime.InteropServices
 
     /// Captures the current process's platform and environment variables. This is the only
     /// effectful entry point; everything downstream of it is pure.
     let capture () : ConditionEnvironment =
         let platform : Platform =
-            if
-                System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform
-                    System.Runtime.InteropServices.OSPlatform.Linux
-            then
+            if RuntimeInformation.IsOSPlatform OSPlatform.Linux then
                 Platform.Linux
-            elif
-                System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform
-                    System.Runtime.InteropServices.OSPlatform.OSX
-            then
+            elif RuntimeInformation.IsOSPlatform OSPlatform.OSX then
                 Platform.MacOS
-            elif
-                System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform
-                    System.Runtime.InteropServices.OSPlatform.Windows
-            then
+            elif RuntimeInformation.IsOSPlatform OSPlatform.Windows then
                 Platform.Windows
             else
-                Platform.Other System.Runtime.InteropServices.RuntimeInformation.OSDescription
+                Platform.Other RuntimeInformation.OSDescription
 
         let vars =
             System.Environment.GetEnvironmentVariables ()
@@ -76,6 +72,7 @@ module ConditionEnvironment =
 
 [<RequireQualifiedAccess>]
 module Platform =
+    /// Human-readable string representation.
     let describe (p : Platform) : string =
         match p with
         | Platform.Linux -> "linux"
@@ -101,9 +98,9 @@ module Condition =
     /// A human-readable rendering, used in skip reasons and listings.
     let rec describe (c : Condition) : string =
         match c with
-        | Condition.EnvironmentVariableSet name -> sprintf "env %s is set" name
-        | Condition.EnvironmentVariableEquals (name, value) -> sprintf "env %s = %s" name value
-        | Condition.OnPlatform p -> sprintf "platform is %s" (Platform.describe p)
-        | Condition.Not c -> sprintf "not (%s)" (describe c)
-        | Condition.And (a, b) -> sprintf "(%s) and (%s)" (describe a) (describe b)
-        | Condition.Or (a, b) -> sprintf "(%s) or (%s)" (describe a) (describe b)
+        | Condition.EnvironmentVariableSet name -> $"env %s{name} is set"
+        | Condition.EnvironmentVariableEquals (name, value) -> $"env %s{name} = %s{value}"
+        | Condition.OnPlatform p -> $"platform is %s{Platform.describe p}"
+        | Condition.Not c -> $"not (%s{describe c})"
+        | Condition.And (a, b) -> $"(%s{describe a}) and (%s{describe b})"
+        | Condition.Or (a, b) -> $"(%s{describe a}) or (%s{describe b})"

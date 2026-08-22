@@ -37,45 +37,45 @@ module internal Json =
     let asObject (context : string) (node : JsonNode) : Result<JsonObject, string> =
         match node with
         | :? JsonObject as o -> Ok o
-        | _ -> Error (sprintf "%s: expected an object" context)
+        | _ -> Error $"%s{context}: expected an object"
 
     let asArray (context : string) (node : JsonNode) : Result<JsonArray, string> =
         match node with
         | :? JsonArray as a -> Ok a
-        | _ -> Error (sprintf "%s: expected an array" context)
+        | _ -> Error $"%s{context}: expected an array"
 
     let asString (context : string) (node : JsonNode) : Result<string, string> =
         match node with
         | :? JsonValue as v ->
             match v.TryGetValue<string> () with
             | true, s -> Ok s
-            | false, _ -> Error (sprintf "%s: expected a string" context)
-        | _ -> Error (sprintf "%s: expected a string" context)
+            | false, _ -> Error $"%s{context}: expected a string"
+        | _ -> Error $"%s{context}: expected a string"
 
     let asInt (context : string) (node : JsonNode) : Result<int, string> =
         match node with
         | :? JsonValue as v ->
             match v.TryGetValue<int> () with
             | true, i -> Ok i
-            | false, _ -> Error (sprintf "%s: expected an integer" context)
-        | _ -> Error (sprintf "%s: expected an integer" context)
+            | false, _ -> Error $"%s{context}: expected an integer"
+        | _ -> Error $"%s{context}: expected an integer"
 
     let getField (context : string) (name : string) (o : JsonObject) : Result<JsonNode, string> =
         match o.TryGetPropertyValue name with
         | true, node when not (isNull node) -> Ok node
-        | _, _ -> Error (sprintf "%s: missing field '%s'" context name)
+        | _, _ -> Error $"%s{context}: missing field '%s{name}'"
 
     /// Ok None if the field is absent or null.
-    let getOptionalField (context : string) (name : string) (o : JsonObject) : Result<JsonNode option, string> =
+    let getOptionalField (_context : string) (name : string) (o : JsonObject) : Result<JsonNode option, string> =
         match o.TryGetPropertyValue name with
         | true, node when not (isNull node) -> Ok (Some node)
         | _, _ -> Ok None
 
     let getString (context : string) (name : string) (o : JsonObject) : Result<string, string> =
-        getField context name o |> Result.bind (asString (sprintf "%s.%s" context name))
+        getField context name o |> Result.bind (asString $"%s{context}.%s{name}")
 
     let getInt (context : string) (name : string) (o : JsonObject) : Result<int, string> =
-        getField context name o |> Result.bind (asInt (sprintf "%s.%s" context name))
+        getField context name o |> Result.bind (asInt $"%s{context}.%s{name}")
 
     let str (s : string) : JsonNode = JsonValue.Create s :> JsonNode
 
@@ -92,7 +92,7 @@ module internal Json =
     let obj (fields : (string * JsonNode) list) : JsonNode =
         let o = JsonObject ()
 
-        for (name, value) in fields do
+        for name, value in fields do
             o.Add (name, value)
 
         o :> JsonNode
