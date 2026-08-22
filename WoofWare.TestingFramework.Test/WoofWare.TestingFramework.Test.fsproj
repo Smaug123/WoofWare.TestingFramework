@@ -18,6 +18,7 @@
     <Compile Include="TestBinding.fs" />
     <Compile Include="TestDiscovery.fs" />
     <Compile Include="TestRunner.fs" />
+    <Compile Include="TestProgramTests.fs" />
   </ItemGroup>
 
   <ItemGroup>
