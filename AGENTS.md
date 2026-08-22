@@ -58,7 +58,12 @@ in full before anything in them executes.
   Microsoft.Testing.Platform via `EnableNUnitRunner`. (The framework's own tests
   deliberately use NUnit rather than the framework itself, to avoid bootstrapping.)
 * `WoofWare.TestingFramework.Mtp` — the Microsoft.Testing.Platform adapter, `net8.0`,
-  packable as a second NuGet package.
+  packable as a second NuGet package. It depends on Microsoft.Testing.Platform.MSBuild and
+  ships buildTransitive props (codegen off — the platform's generated sources otherwise
+  land after an F# consumer's `Program.fs` and break the entry-point-last rule — and
+  `TestingPlatformDotnetTestSupport` on), so a NuGet consumer gets working `dotnet test`
+  from the package reference alone. Packaged props do not flow through ProjectReference,
+  which is why this repo's own consumers set those properties explicitly.
 * `WoofWare.TestingFramework.Example` — a worked example consumer (`net10.0`, not packed,
   not built by `nix build`): a small calculator tested via golden files, code-declared
   cases, an indexed family, a dynamic node, and guards. CI runs it. It uses only the

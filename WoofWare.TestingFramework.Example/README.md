@@ -78,6 +78,12 @@ nix develop -c dotnet run --project WoofWare.TestingFramework.Example.Mtp -- \
 # The manifest verbs work unchanged (they delegate to the classic command line):
 nix develop -c dotnet run --project WoofWare.TestingFramework.Example.Mtp -- \
     --write-manifest plan.json --root WoofWare.TestingFramework.Example
+
+# Or drive it through dotnet test (the repo's global.json selects the
+# Microsoft.Testing.Platform runner; arguments after -- reach the test executable):
+nix develop -c dotnet test --project WoofWare.TestingFramework.Example.Mtp
+nix develop -c dotnet test --project WoofWare.TestingFramework.Example.Mtp -- \
+    --filter-uid "/Golden/arithmetic/addition.txt"
 ```
 
 `Program.fs` defaults `--root` to the executable's directory (the `Cases/` tree is

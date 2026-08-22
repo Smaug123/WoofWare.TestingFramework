@@ -92,6 +92,20 @@ without enumerating its family), and a mistyped or unmatched selection fails the
 rather than reporting a green zero-test result. Every node's uid is `/` plus its stable
 id, so platform uids, manifest ids, and `--id` selectors all name the same tests.
 
+`dotnet test` works out of the box: the package carries the
+Microsoft.Testing.Platform MSBuild wiring, so a test project needs only the package
+reference and the three-line `main`. On the .NET 10+ SDK, put
+
+```json
+{ "test": { "runner": "Microsoft.Testing.Platform" } }
+```
+
+in `global.json` (the SDK's older VSTest-based `dotnet test` refuses
+Microsoft.Testing.Platform applications rather than silently running zero tests); on
+.NET 8/9 SDKs the package's defaults route `dotnet test` through the VSTest bridge
+instead. Arguments after `--` reach the test executable:
+`dotnet test -- --filter-uid "/Golden/arithmetic/addition.txt"`.
+
 ## Worked example
 
 [`WoofWare.TestingFramework.Example`](WoofWare.TestingFramework.Example/) is a complete
