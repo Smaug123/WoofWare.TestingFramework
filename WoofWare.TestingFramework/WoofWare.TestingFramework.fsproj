@@ -28,6 +28,8 @@
     <Compile Include="TestOutcome.fs" />
     <Compile Include="TestTree.fs" />
     <Compile Include="SuiteDefinition.fs" />
+    <Compile Include="Binding.fs" />
+    <Compile Include="Discovery.fs" />
     <EmbeddedResource Include="version.json" />
   </ItemGroup>
 

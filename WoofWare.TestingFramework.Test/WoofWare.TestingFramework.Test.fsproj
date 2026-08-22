@@ -8,12 +8,15 @@
 
   <ItemGroup>
     <Compile Include="Generators.fs" />
+    <Compile Include="SuiteGenerators.fs" />
     <Compile Include="TestTestName.fs" />
     <Compile Include="TestTestId.fs" />
     <Compile Include="TestGlob.fs" />
     <Compile Include="TestCondition.fs" />
     <Compile Include="TestManifestJson.fs" />
     <Compile Include="TestManifestGeneration.fs" />
+    <Compile Include="TestBinding.fs" />
+    <Compile Include="TestDiscovery.fs" />
   </ItemGroup>
 
   <ItemGroup>
