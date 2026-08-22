@@ -15,7 +15,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="AssemblyInfo.fs" />
     <Compile Include="Mapping.fs" />
+    <Compile Include="Framework.fs" />
+    <Compile Include="TestPlatform.fs" />
   </ItemGroup>
 
   <ItemGroup>

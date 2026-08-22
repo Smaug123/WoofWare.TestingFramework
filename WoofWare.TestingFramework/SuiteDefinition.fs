@@ -72,3 +72,61 @@ type LoadedManifest =
         /// resolved against it.
         Root : string
     }
+
+[<RequireQualifiedAccess>]
+module LoadedManifest =
+    /// Loads the manifests at `paths`, resolving each against `root` (or, when `root` is
+    /// None, against the manifest's own directory). When `paths` is empty, the suite's
+    /// file-family declarations are expanded against `root` (default ".") instead, so a
+    /// consumer with no pre-generated manifest still sees its project-static topology.
+    /// Reports every failure, not just the first.
+    let load
+        (root : string option)
+        (paths : string list)
+        (definition : TestSuiteDefinition)
+        : Result<LoadedManifest list, string list>
+        =
+        match paths with
+        | [] ->
+            let root = root |> Option.defaultValue "."
+
+            match ManifestGeneration.generateFromDirectory root definition.FileFamilies with
+            | Error errors -> Error (errors |> List.map GenerationError.describe)
+            | Ok manifest ->
+                Ok
+                    [
+                        {
+                            Manifest = manifest
+                            Root = root
+                        }
+                    ]
+        | paths ->
+            let loaded, errors =
+                paths
+                |> List.map (fun path ->
+                    let root =
+                        match root with
+                        | Some root -> root
+                        | None ->
+                            let dir = System.IO.Path.GetDirectoryName path
+                            if System.String.IsNullOrEmpty dir then "." else dir
+
+                    Manifest.load path
+                    |> Result.map (fun manifest ->
+                        {
+                            Manifest = manifest
+                            Root = root
+                        }
+                    )
+                )
+                |> List.fold
+                    (fun (loaded, errors) r ->
+                        match r with
+                        | Ok m -> (m :: loaded, errors)
+                        | Error e -> (loaded, e :: errors)
+                    )
+                    ([], [])
+
+            match errors with
+            | [] -> Ok (List.rev loaded)
+            | errors -> Error (List.rev errors)

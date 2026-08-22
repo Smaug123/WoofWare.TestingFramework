@@ -6,8 +6,11 @@ open WoofWare.TestingFramework
 /// The state Microsoft.Testing.Platform should record for a node, as data.
 [<RequireQualifiedAccess>]
 type MtpNodeState =
-    /// Present in the plan; nothing has been executed.
+    /// Present in the plan as a runnable test; nothing has been executed.
     | Discovered
+    /// Present in the plan purely as structure (a group or an expanded family root):
+    /// never itself counted or run as a test.
+    | Container
     /// The body is about to execute.
     | InProgress
     | Passed
@@ -46,18 +49,25 @@ type MtpNodeUpdate =
 [<RequireQualifiedAccess>]
 module MtpMapping =
 
-    /// The MTP uid of a test node: its stable id's canonical string encoding, so uids
-    /// round-trip exactly through `TestId.parse` and agree with every other frontend.
-    let uid (id : TestId) : string = TestId.toString id
+    /// The MTP uid of a test node: "/" followed by its stable id's canonical string
+    /// encoding, matching the platform's tree-path convention. The leading slash also
+    /// keeps the uid non-blank even when the id's own encoding is entirely whitespace,
+    /// which the platform's TestNodeUid rejects.
+    let uid (id : TestId) : string = "/" + TestId.toString id
+
+    /// Inverts `uid`.
+    let parseUid (uid : string) : TestId option =
+        if uid.StartsWith '/' then
+            TestId.parse (uid.Substring 1)
+        else
+            None
 
     /// The uid of the node's parent, if it has one.
     let parentUid (id : TestId) : string option =
         match List.rev (TestId.segments id) with
         | []
         | [ _ ] -> None
-        | _ :: front ->
-            TestPath.ofSegments (List.rev front)
-            |> Option.map (TestId.ofPath >> TestId.toString)
+        | _ :: front -> TestPath.ofSegments (List.rev front) |> Option.map (TestId.ofPath >> uid)
 
     let internal location (provenance : Provenance option) : MtpLocation option =
         provenance
@@ -91,8 +101,16 @@ module MtpMapping =
                 DisplayName = TestName.toString node.DisplayName
                 State =
                     match node.Diagnostics with
-                    | [] -> MtpNodeState.Discovered
-                    | diagnostics -> MtpNodeState.Error (String.concat "; " diagnostics)
+                    | _ :: _ as diagnostics -> MtpNodeState.Error (String.concat "; " diagnostics)
+                    | [] ->
+                        match node.Kind with
+                        | DiscoveredKind.Case
+                        | DiscoveredKind.IndexedCase
+                        // A dynamic root is runnable: it is the only address its opaque
+                        // descendants have before execution.
+                        | DiscoveredKind.DynamicRoot -> MtpNodeState.Discovered
+                        | DiscoveredKind.Group
+                        | DiscoveredKind.IndexedFamily -> MtpNodeState.Container
                 Location = location node.Provenance
                 Traits = node.Tags |> List.map Tag.toString
                 Duration = None

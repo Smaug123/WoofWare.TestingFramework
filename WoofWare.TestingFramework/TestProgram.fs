@@ -157,50 +157,7 @@ module TestProgram =
         (config : CliConfig)
         : Result<LoadedManifest list, string list>
         =
-        match config.ManifestPaths with
-        | [] ->
-            let root = config.Root |> Option.defaultValue "."
-
-            match ManifestGeneration.generateFromDirectory root definition.FileFamilies with
-            | Error errors -> Error (errors |> List.map GenerationError.describe)
-            | Ok manifest ->
-                Ok
-                    [
-                        {
-                            Manifest = manifest
-                            Root = root
-                        }
-                    ]
-        | paths ->
-            let loaded, errors =
-                paths
-                |> List.map (fun path ->
-                    let root =
-                        match config.Root with
-                        | Some root -> root
-                        | None ->
-                            let dir = System.IO.Path.GetDirectoryName path
-                            if System.String.IsNullOrEmpty dir then "." else dir
-
-                    Manifest.load path
-                    |> Result.map (fun manifest ->
-                        {
-                            Manifest = manifest
-                            Root = root
-                        }
-                    )
-                )
-                |> List.fold
-                    (fun (loaded, errors) r ->
-                        match r with
-                        | Ok m -> (m :: loaded, errors)
-                        | Error e -> (loaded, e :: errors)
-                    )
-                    ([], [])
-
-            match errors with
-            | [] -> Ok (List.rev loaded)
-            | errors -> Error (List.rev errors)
+        LoadedManifest.load config.Root config.ManifestPaths definition
 
     let rec private renderDiscovered (indent : int) (node : DiscoveredNode) : string list =
         let prefix = String.replicate indent "  "

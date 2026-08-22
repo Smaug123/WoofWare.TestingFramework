@@ -20,6 +20,7 @@
     <Compile Include="TestDiscovery.fs" />
     <Compile Include="TestRunner.fs" />
     <Compile Include="TestMtpMapping.fs" />
+    <Compile Include="TestMtpFramework.fs" />
     <Compile Include="TestProgramTests.fs" />
   </ItemGroup>
 

@@ -27,7 +27,7 @@ module TestMtpMapping =
     let ``parentUid strips exactly the last segment`` () : unit =
         let property (id : TestId, segment : Segment) : unit =
             let child = TestId.child id (TestPath.singleton segment)
-            MtpMapping.parentUid child |> shouldEqual (Some (TestId.toString id))
+            MtpMapping.parentUid child |> shouldEqual (Some (MtpMapping.uid id))
 
         let gen = Gen.zip Generators.testId Generators.segment
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen gen) property)
@@ -39,6 +39,15 @@ module TestMtpMapping =
             MtpMapping.parentUid root |> shouldEqual None
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen Generators.segment) property)
+
+    [<Test>]
+    let ``uids are never blank and round-trip exactly`` () : unit =
+        let property (id : TestId) : unit =
+            let uid = MtpMapping.uid id
+            System.String.IsNullOrWhiteSpace uid |> shouldEqual false
+            MtpMapping.parseUid uid |> shouldEqual (Some id)
+
+        Check.One (propertyConfig, Prop.forAll (Arb.fromGen Generators.testId) property)
 
     [<Test>]
     let ``discovery updates flatten the forest exactly`` () : unit =
@@ -66,7 +75,7 @@ module TestMtpMapping =
 
             for update in updates do
                 let id =
-                    match TestId.parse update.Uid with
+                    match MtpMapping.parseUid update.Uid with
                     | Some id -> id
                     | None -> failwith (sprintf "uid '%s' does not round-trip" update.Uid)
 
@@ -84,12 +93,26 @@ module TestMtpMapping =
 
             // The mapping is faithful per node: display name, traits, and state.
             for node in allNodes do
-                let update = updates |> List.find (fun u -> u.Uid = TestId.toString node.Id)
+                let update = updates |> List.find (fun u -> u.Uid = MtpMapping.uid node.Id)
                 update.DisplayName |> shouldEqual (TestName.toString node.DisplayName)
                 update.Traits |> shouldEqual (node.Tags |> List.map Tag.toString)
 
                 match update.State with
-                | MtpNodeState.Discovered -> node.Diagnostics |> shouldEqual []
+                | MtpNodeState.Discovered ->
+                    node.Diagnostics |> shouldEqual []
+
+                    match node.Kind with
+                    | DiscoveredKind.Case
+                    | DiscoveredKind.IndexedCase
+                    | DiscoveredKind.DynamicRoot -> ()
+                    | kind -> failwith (sprintf "structure node %A discovered as a test" kind)
+                | MtpNodeState.Container ->
+                    node.Diagnostics |> shouldEqual []
+
+                    match node.Kind with
+                    | DiscoveredKind.Group
+                    | DiscoveredKind.IndexedFamily -> ()
+                    | kind -> failwith (sprintf "runnable node %A published as structure" kind)
                 | MtpNodeState.Error _ -> node.Diagnostics |> shouldNotEqual []
                 | state -> failwith (sprintf "unexpected discovery state %A" state)
 
@@ -113,12 +136,12 @@ module TestMtpMapping =
 
                 match event with
                 | RunEvent.TestStarted (id, displayName) ->
-                    update.Uid |> shouldEqual (TestId.toString id)
+                    update.Uid |> shouldEqual (MtpMapping.uid id)
                     update.DisplayName |> shouldEqual (TestName.toString displayName)
                     update.State |> shouldEqual MtpNodeState.InProgress
                     update.Duration |> shouldEqual None
                 | RunEvent.TestFinished result ->
-                    update.Uid |> shouldEqual (TestId.toString result.Id)
+                    update.Uid |> shouldEqual (MtpMapping.uid result.Id)
                     update.Duration |> shouldEqual (Some result.Duration)
 
                     match result.Outcome, update.State with
@@ -128,7 +151,7 @@ module TestMtpMapping =
                     | outcome, state -> failwith (sprintf "outcome %A mapped to state %A" outcome state)
 
                 update.ParentUid
-                |> shouldEqual (MtpMapping.parentUid (TestId.parse update.Uid |> Option.get))
+                |> shouldEqual (MtpMapping.parentUid (MtpMapping.parseUid update.Uid |> Option.get))
 
         Check.One (propertyConfig, Prop.forAll (Arb.fromGen RichSuiteGenerators.rich) property)
 
@@ -163,8 +186,8 @@ module TestMtpMapping =
                 | _ -> None
             )
 
-        stateOf "fails" |> shouldEqual (MtpNodeState.Failed "boom")
+        stateOf "/fails" |> shouldEqual (MtpNodeState.Failed "boom")
 
-        match stateOf "skipped" with
+        match stateOf "/skipped" with
         | MtpNodeState.Skipped _ -> ()
         | state -> failwith (sprintf "expected a skip, got %A" state)
