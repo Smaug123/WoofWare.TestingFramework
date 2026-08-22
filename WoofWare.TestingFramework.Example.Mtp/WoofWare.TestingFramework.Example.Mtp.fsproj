@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../WoofWare.TestingFramework.Example/WoofWare.TestingFramework.Example.fsproj" />
+    <ProjectReference Include="../WoofWare.TestingFramework.Mtp/WoofWare.TestingFramework.Mtp.fsproj" />
+  </ItemGroup>
+</Project>

@@ -57,6 +57,29 @@ nix develop -c dotnet run --project WoofWare.TestingFramework.Example -- \
 
 Exit codes: 0 on success, 1 if any test failed, 2 for usage/generation/binding errors.
 
+## The same suite under Microsoft.Testing.Platform
+
+`WoofWare.TestingFramework.Example.Mtp` is the identical suite behind the other entry
+point: `TestPlatform.run` (from `WoofWare.TestingFramework.Mtp`) instead of
+`TestProgram.run`. The platform owns the command line — which is what IDEs and
+`dotnet test` speak — and every test keeps the same stable id, prefixed with `/`:
+
+```bash
+# Discovery (the platform's --list-tests):
+nix develop -c dotnet run --project WoofWare.TestingFramework.Example.Mtp -- --list-tests
+
+# Run everything:
+nix develop -c dotnet run --project WoofWare.TestingFramework.Example.Mtp
+
+# Run exactly one test by uid (how an IDE runs the test you clicked):
+nix develop -c dotnet run --project WoofWare.TestingFramework.Example.Mtp -- \
+    --filter-uid "/Golden/arithmetic/addition.txt"
+
+# The manifest verbs work unchanged (they delegate to the classic command line):
+nix develop -c dotnet run --project WoofWare.TestingFramework.Example.Mtp -- \
+    --write-manifest plan.json --root WoofWare.TestingFramework.Example
+```
+
 `Program.fs` defaults `--root` to the executable's directory (the `Cases/` tree is
 copied to the output directory), so plain `dotnet run` works from anywhere; an
 explicit `--root` or `--manifest` overrides that.

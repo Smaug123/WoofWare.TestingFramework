@@ -37,6 +37,12 @@ jobs:
       run: nix develop --command dotnet run --project WoofWare.TestingFramework.Example --no-build --configuration Release -- --list --expand
     - name: Run the worked example's tests
       run: nix develop --command dotnet run --project WoofWare.TestingFramework.Example --no-build --configuration Release
+    - name: List the worked example's plan via Microsoft.Testing.Platform
+      run: nix develop --command dotnet run --project WoofWare.TestingFramework.Example.Mtp --no-build --configuration Release -- --list-tests
+    - name: Run the worked example's tests via Microsoft.Testing.Platform
+      run: nix develop --command dotnet run --project WoofWare.TestingFramework.Example.Mtp --no-build --configuration Release
+    - name: Run one test by uid via Microsoft.Testing.Platform
+      run: nix develop --command dotnet run --project WoofWare.TestingFramework.Example.Mtp --no-build --configuration Release -- --filter-uid "/Golden/arithmetic/addition.txt"
 
   build-nix:
     runs-on: ubuntu-latest
