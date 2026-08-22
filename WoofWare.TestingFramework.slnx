@@ -2,4 +2,5 @@
   <Project Path="WoofWare.TestingFramework/WoofWare.TestingFramework.fsproj" />
   <Project Path="WoofWare.TestingFramework.Test/WoofWare.TestingFramework.Test.fsproj" />
   <Project Path="WoofWare.TestingFramework.Example/WoofWare.TestingFramework.Example.fsproj" />
+  <Project Path="WoofWare.TestingFramework.Mtp/WoofWare.TestingFramework.Mtp.fsproj" />
 </Solution>

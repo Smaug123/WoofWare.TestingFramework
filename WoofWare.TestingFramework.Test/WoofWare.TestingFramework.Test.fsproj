@@ -19,11 +19,13 @@
     <Compile Include="TestBinding.fs" />
     <Compile Include="TestDiscovery.fs" />
     <Compile Include="TestRunner.fs" />
+    <Compile Include="TestMtpMapping.fs" />
     <Compile Include="TestProgramTests.fs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../WoofWare.TestingFramework/WoofWare.TestingFramework.fsproj" />
+    <ProjectReference Include="../WoofWare.TestingFramework.Mtp/WoofWare.TestingFramework.Mtp.fsproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -98,7 +98,9 @@ jobs:
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: nuget-package
-        path: WoofWare.TestingFramework/bin/Release/WoofWare.TestingFramework.*.nupkg
+        path: |
+          WoofWare.TestingFramework/bin/Release/WoofWare.TestingFramework.*.nupkg
+          WoofWare.TestingFramework.Mtp/bin/Release/WoofWare.TestingFramework.Mtp.*.nupkg
 
   expected-pack:
     needs: [nuget-pack]
@@ -110,8 +112,9 @@ jobs:
           name: nuget-package
           path: packed
       - name: Check NuGet contents
-        # Verify that there is exactly one nupkg in the artifact that would be NuGet published
-        run: if [[ $(find packed -maxdepth 1 -name 'WoofWare.TestingFramework.*.nupkg' -printf c | wc -c) -ne "1" ]]; then exit 1; fi
+        # Verify that the artifact contains exactly the nupkgs that would be NuGet published:
+        # the library and the Microsoft.Testing.Platform adapter
+        run: if [[ $(find packed -name 'WoofWare.TestingFramework.*.nupkg' -printf c | wc -c) -ne "2" ]]; then exit 1; fi
 
   all-required-checks-complete:
     if: ${{ always() }}
