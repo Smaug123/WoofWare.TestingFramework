@@ -28,7 +28,9 @@ dependency order:
   topology; indexed keys resolve directly without enumeration; dynamic factories run only
   when selected; `runCancellable` hands a token to every body, and an interrupted run is
   flagged rather than mistaken for a complete one), `TestProgram` (console entry point: `--list`, `--write-manifest`,
-  `--manifest`, `--id`, `--tag`, `--root`; exit codes 0/1/2).
+  `--verify-manifest`, `--manifest`, `--id`, `--tag`, `--root`; exit codes 0/1/2).
+  `ManifestDiff` backs `--verify-manifest`: its diff is empty iff the manifests are equal,
+  so committed manifests can be machine-checked for freshness (lockfile discipline).
 
 Key invariants, all property-tested: id/manifest/glob round-trips are exact; discovery and
 binding never execute test bodies or dynamic factories; running a selection executes exactly

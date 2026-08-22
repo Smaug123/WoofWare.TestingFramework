@@ -8,6 +8,8 @@ type internal CliMode =
     | List
     /// Write the project-static manifest derived from the suite's file-family declarations.
     | WriteManifest of outputPath : string
+    /// Check that a previously written manifest still matches what generation produces.
+    | VerifyManifest of path : string
 
 type internal CliConfig =
     {
@@ -34,6 +36,8 @@ module TestProgram =
             "modes (default: run the selected tests):"
             "  --list                 list the test plan without executing anything"
             "  --write-manifest PATH  write the project-static manifest to PATH and exit"
+            "  --verify-manifest PATH check that PATH matches what --write-manifest would"
+            "                         emit now; exit 1 and describe the drift if it is stale"
             ""
             "options:"
             "  --manifest PATH        consume a pre-generated manifest (repeatable)."
@@ -47,7 +51,8 @@ module TestProgram =
             "  --expand               when listing, expand indexed families"
             "  --help                 show this help"
             ""
-            "exit codes: 0 success; 1 test failures; 2 usage, generation, or binding errors."
+            "exit codes: 0 success; 1 test failures or a stale manifest; 2 usage,"
+            "generation, or binding errors."
         ]
 
     let internal parseArgs (argv : string list) : Result<CliConfig option, string> =
@@ -68,6 +73,13 @@ module TestProgram =
                     }
                     rest
             | [ "--write-manifest" ] -> Error "--write-manifest requires a path argument"
+            | "--verify-manifest" :: path :: rest ->
+                go
+                    { config with
+                        Mode = CliMode.VerifyManifest path
+                    }
+                    rest
+            | [ "--verify-manifest" ] -> Error "--verify-manifest requires a path argument"
             | "--manifest" :: path :: rest ->
                 go
                     { config with
@@ -302,6 +314,27 @@ module TestProgram =
             | Ok manifest ->
                 Manifest.save outputPath manifest
                 0, [ sprintf "wrote manifest to %s" outputPath ]
+        | CliMode.VerifyManifest path ->
+            let root = config.Root |> Option.defaultValue "."
+
+            match ManifestGeneration.generateFromDirectory root definition.FileFamilies with
+            | Error errors -> 2, errors |> List.map (GenerationError.describe >> sprintf "error: %s")
+            | Ok generated ->
+
+            match Manifest.load path with
+            | Error e -> 2, [ sprintf "error: %s" e ]
+            | Ok committed ->
+
+            match ManifestDiff.diff generated committed with
+            | [] -> 0, [ sprintf "manifest %s is up to date" path ]
+            | drifts ->
+                1,
+                [
+                    yield sprintf "manifest %s is stale:" path
+                    yield! drifts |> List.map (ManifestDrift.describe >> sprintf "  %s")
+                    yield ""
+                    yield sprintf "regenerate it with --write-manifest %s" path
+                ]
         | CliMode.List
         | CliMode.Run ->
 
@@ -314,7 +347,8 @@ module TestProgram =
         | Ok plan ->
 
         match config.Mode with
-        | CliMode.WriteManifest _ -> failwith "unreachable: handled above"
+        | CliMode.WriteManifest _
+        | CliMode.VerifyManifest _ -> failwith "unreachable: handled above"
         | CliMode.List ->
             let options =
                 {

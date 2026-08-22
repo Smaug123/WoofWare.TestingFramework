@@ -15,6 +15,7 @@
     <Compile Include="TestCondition.fs" />
     <Compile Include="TestManifestJson.fs" />
     <Compile Include="TestManifestGeneration.fs" />
+    <Compile Include="TestManifestDiff.fs" />
     <Compile Include="TestBinding.fs" />
     <Compile Include="TestDiscovery.fs" />
     <Compile Include="TestRunner.fs" />

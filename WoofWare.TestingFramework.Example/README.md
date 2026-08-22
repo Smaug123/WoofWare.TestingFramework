@@ -47,6 +47,12 @@ nix develop -c dotnet run --project WoofWare.TestingFramework.Example -- \
     --write-manifest plan.json --root WoofWare.TestingFramework.Example
 nix develop -c dotnet run --project WoofWare.TestingFramework.Example -- \
     --manifest plan.json --root WoofWare.TestingFramework.Example --id "Golden/arithmetic/addition.txt"
+
+# If you commit the manifest, keep it honest the way you would a lockfile:
+# exit 0 iff plan.json is exactly what --write-manifest would emit now,
+# exit 1 with a per-test drift report otherwise.
+nix develop -c dotnet run --project WoofWare.TestingFramework.Example -- \
+    --verify-manifest plan.json --root WoofWare.TestingFramework.Example
 ```
 
 Exit codes: 0 on success, 1 if any test failed, 2 for usage/generation/binding errors.

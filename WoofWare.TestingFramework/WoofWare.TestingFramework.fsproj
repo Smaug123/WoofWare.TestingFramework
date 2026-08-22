@@ -25,6 +25,7 @@
     <Compile Include="JsonHelpers.fs" />
     <Compile Include="Manifest.fs" />
     <Compile Include="ManifestGeneration.fs" />
+    <Compile Include="ManifestDiff.fs" />
     <Compile Include="TestOutcome.fs" />
     <Compile Include="TestTree.fs" />
     <Compile Include="SuiteDefinition.fs" />

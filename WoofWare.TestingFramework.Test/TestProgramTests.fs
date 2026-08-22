@@ -225,6 +225,70 @@ module TestProgramTests =
         )
 
     [<Test>]
+    let ``verify-manifest accepts a freshly written manifest`` () : unit =
+        withTempDir (fun root ->
+            let manifestPath = System.IO.Path.Combine (root, "manifest.json")
+
+            let exitCode, _ =
+                TestProgram.runCore env demoSuite [ "--write-manifest" ; manifestPath ; "--root" ; root ]
+
+            exitCode |> shouldEqual 0
+
+            let exitCode, lines =
+                TestProgram.runCore env demoSuite [ "--verify-manifest" ; manifestPath ; "--root" ; root ]
+
+            exitCode |> shouldEqual 0
+            (String.concat "\n" lines).Contains "up to date" |> shouldEqual true
+        )
+
+    [<Test>]
+    let ``verify-manifest reports drift when the filesystem has moved on`` () : unit =
+        withTempDir (fun root ->
+            let manifestPath = System.IO.Path.Combine (root, "manifest.json")
+
+            let exitCode, _ =
+                TestProgram.runCore env demoSuite [ "--write-manifest" ; manifestPath ; "--root" ; root ]
+
+            exitCode |> shouldEqual 0
+
+            // A file appears and a file disappears after the manifest was written.
+            System.IO.File.WriteAllText (System.IO.Path.Combine (root, "Cases", "new.txt"), "ok")
+            System.IO.File.Delete (System.IO.Path.Combine (root, "Cases", "bad.txt"))
+
+            let exitCode, lines =
+                TestProgram.runCore env demoSuite [ "--verify-manifest" ; manifestPath ; "--root" ; root ]
+
+            exitCode |> shouldEqual 1
+            let output = String.concat "\n" lines
+            output.Contains "stale" |> shouldEqual true
+            output.Contains "Golden/new.txt" |> shouldEqual true
+            output.Contains "Golden/bad.txt" |> shouldEqual true
+        )
+
+    [<Test>]
+    let ``verify-manifest against a missing file is a usage-level error`` () : unit =
+        withTempDir (fun root ->
+            let exitCode, lines =
+                TestProgram.runCore
+                    env
+                    demoSuite
+                    [
+                        "--verify-manifest"
+                        System.IO.Path.Combine (root, "absent.json")
+                        "--root"
+                        root
+                    ]
+
+            exitCode |> shouldEqual 2
+            (String.concat "\n" lines).Contains "not found" |> shouldEqual true
+        )
+
+    [<Test>]
+    let ``verify-manifest requires a path`` () : unit =
+        let exitCode, _ = TestProgram.runCore env passingSuite [ "--verify-manifest" ]
+        exitCode |> shouldEqual 2
+
+    [<Test>]
     let ``a stale manifest entry fails loudly rather than vanishing`` () : unit =
         withTempDir (fun root ->
             let manifestPath = System.IO.Path.Combine (root, "manifest.json")
