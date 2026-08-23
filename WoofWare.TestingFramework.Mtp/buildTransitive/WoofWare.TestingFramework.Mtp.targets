@@ -1,0 +1,26 @@
+<Project>
+  <!--
+    Microsoft.Testing.Platform.MSBuild generates SelfRegisteredExtensions.fs - the single
+    place that registers every extension contributing an @(TestingPlatformBuilderHook) item
+    - and appends it to @(Compile). F# requires the [<EntryPoint>] to be the last
+    declaration in the last file, so an appended generated file breaks the consumer's
+    hand-written Program.fs (FS0433).
+
+    The generated file depends on nothing in the project, so moving it to the front of the
+    compilation order is always safe, and it keeps the generated registration rather than
+    replacing it with a partial hand-written one.
+  -->
+  <Target Name="WoofWareTestingFrameworkOrderSelfRegisteredExtensions"
+          BeforeTargets="CoreCompile"
+          Condition="'$(Language)' == 'F#' And '$(_SelfRegisteredExtensionsSourcePath)' != ''">
+    <ItemGroup>
+      <_WoofWareTestingFrameworkGeneratedCompile Include="@(Compile)"
+                                                 Condition="'%(Identity)' == '$(_SelfRegisteredExtensionsSourcePath)'" />
+      <_WoofWareTestingFrameworkAuthoredCompile Include="@(Compile)"
+                                                Condition="'%(Identity)' != '$(_SelfRegisteredExtensionsSourcePath)'" />
+      <Compile Remove="@(Compile)" />
+      <Compile Include="@(_WoofWareTestingFrameworkGeneratedCompile)" />
+      <Compile Include="@(_WoofWareTestingFrameworkAuthoredCompile)" />
+    </ItemGroup>
+  </Target>
+</Project>

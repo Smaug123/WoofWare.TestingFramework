@@ -15,6 +15,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!--
+      The SDK would otherwise pin the FSharp.Core it ships with (10.x on the .NET 10 SDK
+      this repo builds with), forcing that version on every consumer. This library uses
+      nothing newer, and NuGet floats the reference up for consumers who need more.
+    -->
+    <PackageReference Update="FSharp.Core" Version="8.0.100" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="AssemblyInfo.fs" />
     <Compile Include="TestName.fs" />
     <Compile Include="TestId.fs" />

@@ -1,5 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    A NuGet consumer of WoofWare.TestingFramework.Mtp gets these from the package's
+    buildTransitive files, imported around the project body exactly as here. This project
+    consumes the adapter by ProjectReference, which packaged props and targets do not flow
+    through, so it imports them directly - which also keeps them exercised by CI.
+  -->
+  <Import Project="../WoofWare.TestingFramework.Mtp/buildTransitive/WoofWare.TestingFramework.Mtp.props" />
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -11,16 +19,6 @@
       the Nix devshell on Linux, where the apphost's libc and Nix's glibc conflict.
     -->
     <UseAppHost>false</UseAppHost>
-    <!--
-      The entry point is the hand-written Program.fs; Microsoft.Testing.Platform.MSBuild
-      (which arrives transitively through the adapter) must not generate one, nor append
-      any generated source after it — F# requires the [<EntryPoint>] to be the last
-      declaration in the last file. A NuGet consumer of WoofWare.TestingFramework.Mtp gets
-      these defaults from the package's buildTransitive props; this project consumes the
-      adapter by ProjectReference, which packaged props do not flow through.
-    -->
-    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
-    <GenerateSelfRegisteredExtensions>false</GenerateSelfRegisteredExtensions>
   </PropertyGroup>
 
   <ItemGroup>
@@ -31,4 +29,7 @@
     <ProjectReference Include="../WoofWare.TestingFramework.Example/WoofWare.TestingFramework.Example.fsproj" />
     <ProjectReference Include="../WoofWare.TestingFramework.Mtp/WoofWare.TestingFramework.Mtp.fsproj" />
   </ItemGroup>
+
+  <Import Project="../WoofWare.TestingFramework.Mtp/buildTransitive/WoofWare.TestingFramework.Mtp.targets" />
+
 </Project>

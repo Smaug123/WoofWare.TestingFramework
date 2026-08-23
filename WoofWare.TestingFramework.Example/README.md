@@ -61,7 +61,9 @@ Exit codes: 0 on success, 1 if any test failed, 2 for usage/generation/binding e
 
 `WoofWare.TestingFramework.Example.Mtp` is the identical suite behind the other entry
 point: `TestPlatform.run` (from `WoofWare.TestingFramework.Mtp`) instead of
-`TestProgram.run`. The platform owns the command line — which is what IDEs and
+`TestProgram.run`. It is handed `SelfRegisteredExtensions.AddSelfRegisteredExtensions`,
+the registrar Microsoft.Testing.Platform.MSBuild generates into the project, which
+registers every Microsoft.Testing extension package the project references. The platform owns the command line — which is what IDEs and
 `dotnet test` speak — and every test keeps the same stable id, prefixed with `/`:
 
 ```bash

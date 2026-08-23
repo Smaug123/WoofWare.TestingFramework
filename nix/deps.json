@@ -15,6 +15,11 @@
     "hash": "sha256-9O2hsu+yizilUmsLZ46IlDSqcRE6TC+oZgtiynXMffw="
   },
   {
+    "pname": "FSharp.Core",
+    "version": "8.0.100",
+    "hash": "sha256-FCjhq+W603ibz9XAA9iH5K6gJhX02/pMHyge6dHb4xs="
+  },
+  {
     "pname": "FsUnit",
     "version": "7.1.1",
     "hash": "sha256-UMCEGKxQ4ytjmPuVpiNaAPbi3RQH9gqa61JJIUS/6hg="

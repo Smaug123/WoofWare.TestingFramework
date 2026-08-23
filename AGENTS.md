@@ -59,17 +59,23 @@ in full before anything in them executes.
   deliberately use NUnit rather than the framework itself, to avoid bootstrapping.)
 * `WoofWare.TestingFramework.Mtp` — the Microsoft.Testing.Platform adapter, `net8.0`,
   packable as a second NuGet package. It depends on Microsoft.Testing.Platform.MSBuild and
-  ships buildTransitive props (codegen off — the platform's generated sources otherwise
-  land after an F# consumer's `Program.fs` and break the entry-point-last rule — and
-  `TestingPlatformDotnetTestSupport` on), so a NuGet consumer gets working `dotnet test`
-  from the package reference alone. Packaged props do not flow through ProjectReference,
-  which is why this repo's own consumers set those properties explicitly.
+  ships buildTransitive props and targets: entry-point generation off (the consumer writes
+  `main`), `TestingPlatformDotnetTestSupport` on, and the generated
+  `SelfRegisteredExtensions.fs` moved to the front of `@(Compile)` — appended, as the
+  platform leaves it, it would land after the consumer's `Program.fs` and break F#'s
+  entry-point-last rule. That generated type is the only registrar of
+  `@(TestingPlatformBuilderHook)` extensions, so `TestPlatform.run` takes it as an
+  argument rather than hand-registering a subset; that is what makes `dotnet test` work on
+  the .NET 8/9 SDKs (the MSBuild extension owns `--internal-msbuild-node`) and what lets a
+  consumer's own extension packages register. Packaged props and targets do not flow
+  through ProjectReference, so this repo's own consumers `<Import>` them directly.
 * `WoofWare.TestingFramework.Example` — a worked example consumer (`net10.0`, not packed,
   not built by `nix build`): a small calculator tested via golden files, code-declared
   cases, an indexed family, a dynamic node, and guards. CI runs it. It uses only the
   library's public API, so it doubles as a check on the API surface.
 * `WoofWare.TestingFramework.Example.Mtp` — the same example suite behind the
-  Microsoft.Testing.Platform entry point (`TestPlatform.run`); CI runs it too.
+  Microsoft.Testing.Platform entry point (`TestPlatform.run`); CI runs it too. It imports
+  the adapter's packaged props and targets, so CI exercises them.
 
 `InternalsVisibleTo` is set from the library and from the Mtp assembly to the test project
 (`AssemblyInfo.fs`), so tests may reach internals.

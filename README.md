@@ -65,9 +65,12 @@ let suite : TestSuiteDefinition =
 
 [<EntryPoint>]
 let main argv = TestProgram.run suite argv
-// ... or, referencing WoofWare.TestingFramework.Mtp and enabling TestingPlatformDotnetTestSupport,
-// hand the command line to Microsoft.Testing.Platform (which is what IDEs and `dotnet test` speak):
-// let main argv = TestPlatform.run suite argv
+// ... or, referencing WoofWare.TestingFramework.Mtp, hand the command line to
+// Microsoft.Testing.Platform (which is what IDEs and `dotnet test` speak). The
+// SelfRegisteredExtensions type is generated into your project by
+// Microsoft.Testing.Platform.MSBuild; passing it registers every Microsoft.Testing
+// extension package you reference, so `--report-trx` and friends work:
+// let main argv = TestPlatform.run SelfRegisteredExtensions.AddSelfRegisteredExtensions suite argv
 ```
 
 `myTests --list` shows the whole plan without executing a single test body;

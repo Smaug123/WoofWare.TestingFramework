@@ -1,21 +1,18 @@
 <Project>
   <!--
-    A WoofWare.TestingFramework.Mtp consumer hand-writes its entry point
-    (`TestPlatform.run suite argv`), because the suite is an explicitly registered value.
-    Microsoft.Testing.Platform.MSBuild would otherwise generate an entry point and a
-    self-registered-extensions source file, and any generated file appended after the
-    consumer's Program.fs breaks F#'s entry-point-must-be-last rule (FS0433).
+    A WoofWare.TestingFramework.Mtp consumer hand-writes its entry point, because the suite
+    is an explicitly registered value; Microsoft.Testing.Platform.MSBuild must therefore not
+    generate one of its own.
 
-    The only extension the generated file would have registered is
-    Microsoft.Testing.Platform.MSBuild's own builder hook, which `TestPlatform.run`
-    registers by hand instead; without it the `dotnet test` integration enabled below
-    would be broken on the .NET 8/9 SDKs.
+    The other generated file - SelfRegisteredExtensions.fs, which registers every extension
+    that contributes a builder hook - is kept: the consumer's entry point hands it to
+    `TestPlatform.run`, and the accompanying .targets moves it ahead of Program.fs so that
+    F#'s entry-point-must-be-last rule is satisfied.
 
     Each default is conditional, so a consumer can override it in its own project file.
   -->
   <PropertyGroup>
     <GenerateTestingPlatformEntryPoint Condition="'$(GenerateTestingPlatformEntryPoint)' == ''">false</GenerateTestingPlatformEntryPoint>
-    <GenerateSelfRegisteredExtensions Condition="'$(GenerateSelfRegisteredExtensions)' == ''">false</GenerateSelfRegisteredExtensions>
     <!--
       Make `dotnet test` fail loudly rather than silently succeed against zero tests.
 

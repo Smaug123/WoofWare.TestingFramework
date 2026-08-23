@@ -21,6 +21,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- See WoofWare.TestingFramework.fsproj: don't force the build SDK's FSharp.Core on consumers. -->
+    <PackageReference Update="FSharp.Core" Version="8.0.100" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="AssemblyInfo.fs" />
     <Compile Include="Mapping.fs" />
     <Compile Include="Framework.fs" />
@@ -32,16 +37,15 @@
     <!--
       Referenced for its dotnet test integration, which flows to consumers: without it,
       the pre-.NET-10 `dotnet test` exits 0 against an MTP application having run nothing.
-      The package's own buildTransitive props (see buildTransitive/) temper it for F#
-      consumers; the properties they set are also set explicitly on this repo's own
-      consumers, because packaged props only flow through PackageReference, not
-      ProjectReference.
+      It is also what generates the consumer's SelfRegisteredExtensions, the registrar that
+      `TestPlatform.run` takes. See buildTransitive/ for the F#-specific tempering.
     -->
     <PackageReference Include="Microsoft.Testing.Platform.MSBuild" Version="2.3.3" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="buildTransitive/WoofWare.TestingFramework.Mtp.props" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="buildTransitive/WoofWare.TestingFramework.Mtp.targets" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
 
   <ItemGroup>
