@@ -1,0 +1,28 @@
+<Project>
+  <!--
+    A WoofWare.TestingFramework.Mtp consumer hand-writes its entry point, because the suite
+    is an explicitly registered value; Microsoft.Testing.Platform.MSBuild must therefore not
+    generate one of its own.
+
+    The other generated file - SelfRegisteredExtensions.fs, which registers every extension
+    that contributes a builder hook - is kept: the consumer's entry point hands it to
+    `TestPlatform.run`, and the accompanying .targets moves it ahead of Program.fs so that
+    F#'s entry-point-must-be-last rule is satisfied.
+
+    Each default is conditional, so a consumer can override it in its own project file.
+  -->
+  <PropertyGroup>
+    <GenerateTestingPlatformEntryPoint Condition="'$(GenerateTestingPlatformEntryPoint)' == ''">false</GenerateTestingPlatformEntryPoint>
+    <!--
+      Make `dotnet test` fail loudly rather than silently succeed against zero tests.
+
+      On the .NET 10+ SDK this property is ignored under the new dotnet test (selected by
+      global.json's `test.runner`), and under the old one it turns "exit 0 having run
+      nothing" into an error telling the user to opt in. On .NET 8/9 SDKs it makes
+      `dotnet test` run this executable through the VSTest bridge. Set it to false if this
+      project must coexist with VSTest test projects in one `dotnet test` invocation on
+      those SDKs.
+    -->
+    <TestingPlatformDotnetTestSupport Condition="'$(TestingPlatformDotnetTestSupport)' == ''">true</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+</Project>

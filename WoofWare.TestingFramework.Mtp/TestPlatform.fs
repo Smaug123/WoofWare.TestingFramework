@@ -18,7 +18,17 @@ module TestPlatform =
     /// `--manifest`. The manifest tooling verbs `--write-manifest` and
     /// `--verify-manifest` are not test sessions, so they are delegated to the classic
     /// `TestProgram` command line instead of starting the platform.
-    let runTask (definition : TestSuiteDefinition) (argv : string[]) : Task<int> =
+    ///
+    /// `registerExtensions` is the `AddSelfRegisteredExtensions` method of the
+    /// `SelfRegisteredExtensions` type that Microsoft.Testing.Platform.MSBuild generates
+    /// into your project: it registers every extension package you reference, including
+    /// the MSBuild one that `dotnet test` needs on the .NET 8/9 SDKs.
+    let runTask
+        (registerExtensions : ITestApplicationBuilder * string[] -> unit)
+        (definition : TestSuiteDefinition)
+        (argv : string[])
+        : Task<int>
+        =
         let isManifestVerb (arg : string) : bool =
             arg = "--write-manifest" || arg = "--verify-manifest"
 
@@ -27,6 +37,8 @@ module TestPlatform =
         else
             task {
                 let! builder = TestApplication.CreateBuilderAsync (argv, TestApplicationOptions ())
+
+                registerExtensions (builder, argv)
 
                 builder.CommandLine.AddProvider (
                     Func<ICommandLineOptionsProvider> (fun () ->
@@ -53,6 +65,13 @@ module TestPlatform =
                 return! app.RunAsync ()
             }
 
-    /// `runTask`, synchronously: `[<EntryPoint>] let main argv = TestPlatform.run suite argv`.
-    let run (definition : TestSuiteDefinition) (argv : string[]) : int =
-        (runTask definition argv).GetAwaiter().GetResult ()
+    /// `runTask`, synchronously:
+    /// `[<EntryPoint>] let main argv =`
+    /// `    TestPlatform.run SelfRegisteredExtensions.AddSelfRegisteredExtensions suite argv`.
+    let run
+        (registerExtensions : ITestApplicationBuilder * string[] -> unit)
+        (definition : TestSuiteDefinition)
+        (argv : string[])
+        : int
+        =
+        (runTask registerExtensions definition argv).GetAwaiter().GetResult ()

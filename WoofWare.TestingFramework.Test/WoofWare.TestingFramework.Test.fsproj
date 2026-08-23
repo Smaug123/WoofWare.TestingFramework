@@ -4,6 +4,23 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
+    <!--
+      Host NUnit3TestAdapter inside this project's own executable, on
+      Microsoft.Testing.Platform. `dotnet test` launches that executable directly (the
+      runner is chosen by the `test.runner` setting in global.json, which applies to every
+      test project in the repo).
+    -->
+    <EnableNUnitRunner>true</EnableNUnitRunner>
+    <!--
+      Launch the tests through the `dotnet` muxer rather than through a generated apphost.
+      `dotnet test` runs whatever `RunCommand` names, and the apphost is a native binary
+      copied verbatim out of the runtime pack, carrying the libc of whatever machine built
+      the pack; under the Nix devshell on Linux that libc meets Nix's glibc inside one
+      process and CoreCLR fails to bind. Suppressing the apphost makes `RunCommand` the
+      `dotnet` muxer itself, which nixpkgs patches, so the devshell and a system install
+      both work.
+    -->
+    <UseAppHost>false</UseAppHost>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,6 +51,5 @@
     <PackageReference Include="NUnit3TestAdapter" Version="6.2.0" />
     <PackageReference Include="FsUnit" Version="7.1.1" />
     <PackageReference Include="FsCheck" Version="3.4.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" />
   </ItemGroup>
 </Project>

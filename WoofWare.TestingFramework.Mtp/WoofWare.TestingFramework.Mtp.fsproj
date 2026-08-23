@@ -2,6 +2,12 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <!--
+      The Microsoft.Testing.Platform package marks every referencing project as a testing
+      platform application, which makes `dotnet test` try to run it. This project is the
+      adapter library, not a test application.
+    -->
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
     <IsPackable>true</IsPackable>
     <PackageId>WoofWare.TestingFramework.Mtp</PackageId>
     <Authors>Patrick Stevens</Authors>
@@ -15,6 +21,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- See WoofWare.TestingFramework.fsproj: don't force the build SDK's FSharp.Core on consumers. -->
+    <PackageReference Update="FSharp.Core" Version="8.0.100" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="AssemblyInfo.fs" />
     <Compile Include="Mapping.fs" />
     <Compile Include="Framework.fs" />
@@ -23,6 +34,18 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Testing.Platform" Version="2.3.3" />
+    <!--
+      Referenced for its dotnet test integration, which flows to consumers: without it,
+      the pre-.NET-10 `dotnet test` exits 0 against an MTP application having run nothing.
+      It is also what generates the consumer's SelfRegisteredExtensions, the registrar that
+      `TestPlatform.run` takes. See buildTransitive/ for the F#-specific tempering.
+    -->
+    <PackageReference Include="Microsoft.Testing.Platform.MSBuild" Version="2.3.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive/WoofWare.TestingFramework.Mtp.props" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="buildTransitive/WoofWare.TestingFramework.Mtp.targets" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
 
   <ItemGroup>
