@@ -54,11 +54,11 @@ in full before anything in them executes.
 ## Projects
 
 * `WoofWare.TestingFramework` — the library, `net8.0`, packable as a NuGet package.
-* `WoofWare.TestingFramework.Test` — NUnit tests over it, `net10.0`. (The framework's own
+* `WoofWare.TestingFramework.Test` — NUnit tests over it, `net11.0`. (The framework's own
   tests deliberately use NUnit rather than the framework itself, to avoid bootstrapping.)
 * `WoofWare.TestingFramework.Mtp` — the Microsoft.Testing.Platform adapter, `net8.0`,
   packable as a second NuGet package.
-* `WoofWare.TestingFramework.Example` — a worked example consumer (`net10.0`, not packed,
+* `WoofWare.TestingFramework.Example` — a worked example consumer (`net11.0`, not packed,
   not built by `nix build`): a small calculator tested via golden files, code-declared
   cases, an indexed family, a dynamic node, and guards. CI runs it. It uses only the
   library's public API, so it doubles as a check on the API surface.

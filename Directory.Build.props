@@ -1,14 +1,9 @@
 <Project>
   <PropertyGroup>
     <Deterministic>true</Deterministic>
-    <NetCoreTargetingPackRoot>[UNDEFINED]</NetCoreTargetingPackRoot>
     <DisableImplicitLibraryPacksFolder>true</DisableImplicitLibraryPacksFolder>
     <DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- The Nix-packaged .NET 10 SDK ships without the prune-package data
-         file; without this property NETSDK1226 fires for every net10.0
-         project. Revisit when nixpkgs catches up. -->
-    <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
     <!-- The apphost is a prebuilt native launcher that runs under the *system*
          dynamic loader and then dlopens the SDK's libhostfxr; with a Nix SDK on
          a non-Nix host those two glibcs need not agree, and `dotnet run` dies
